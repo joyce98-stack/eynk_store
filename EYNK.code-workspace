@@ -1,0 +1,40 @@
+{
+  "folders": [{ "name": "EYNK Store", "path": "." }],
+  "settings": {
+    "files.exclude": {
+      "**/.next": true,
+      "**/node_modules": true,
+      "**/*.tsbuildinfo": true,
+      "**/next-env.d.ts": true
+    },
+    "liveServer.settings.root": "/frontend",
+    "liveServer.settings.port": 5500
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "EYNK: API (8000)",
+        "type": "shell",
+        "command": "npm run dev -- --port 8000",
+        "options": { "cwd": "${workspaceFolder}" },
+        "problemMatcher": [],
+        "presentation": { "panel": "dedicated", "group": "eynk" }
+      },
+      {
+        "label": "EYNK: Frontend (5500)",
+        "type": "shell",
+        "command": "python -m http.server 5500 --bind 127.0.0.1",
+        "options": { "cwd": "${workspaceFolder}/frontend" },
+        "problemMatcher": [],
+        "presentation": { "panel": "dedicated", "group": "eynk" }
+      },
+      {
+        "label": "EYNK: Start both servers",
+        "dependsOrder": "parallel",
+        "dependsOn": ["EYNK: API (8000)", "EYNK: Frontend (5500)"],
+        "problemMatcher": []
+      }
+    ]
+  }
+}

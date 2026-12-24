@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My deliveries · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="my-deliveries" data-roles="rider">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page medium" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Rider</p>
+          <h1>My deliveries</h1>
+        </div>
+        <button class="btn btn-outline" type="button" data-action="refresh">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#refresh-cw"></use></svg>
+          Refresh
+        </button>
+      </div>
+      <div class="tabs mb-4" id="rider-tabs" aria-label="Delivery stage">
+        <button data-tab="active" aria-pressed="true">Active</button>
+        <button data-tab="delivered">Delivered</button>
+      </div>
+      <div id="rider-orders" class="stack"><p class="loading">Loading your deliveries…</p></div>
+      <template id="rider-card">
+        <article class="sheet stack rider-order">
+          <div class="order-labels"></div>
+          <div class="address"></div>
+          <div class="actions">
+            <a class="btn btn-primary call-customer">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#phone"></use></svg>
+              Call customer
+            </a>
+            <a class="btn btn-outline open-map" target="_blank" rel="noreferrer">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#navigation"></use></svg>
+              Open map
+            </a>
+          </div>
+          <div class="collection-note"></div>
+          <details>
+            <summary>Parcel contents</summary>
+            <div class="parcel"></div>
+          </details>
+          <div class="rider-payment" aria-live="polite"></div>
+          <form method="post" class="rider-action stack">
+            <label>
+              Delivery note
+              <small>Optional</small>
+              <input name="note" class="form-control" maxlength="800" />
+            </label>
+            <label class="check-row" hidden>
+              <input type="checkbox" name="collected" />
+              <span></span>
+            </label>
+            <div class="form-feedback" role="alert"></div>
+            <button class="btn btn-primary w-100">Start delivery</button>
+          </form>
+        </article>
+      </template>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

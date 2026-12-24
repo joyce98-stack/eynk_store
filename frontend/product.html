@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Product details · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="product">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status" hidden></div>
+    <main id="main" class="wrap page">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a>
+        <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"></use></svg>
+        <a href="shop.html">Shop</a>
+        <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"></use></svg>
+        <a id="product-category"></a>
+      </nav>
+      <div class="two-col detail-layout" id="product-detail">
+        <section class="gallery" aria-label="Product photos">
+          <div id="product-photo" class="gallery-main"></div>
+          <div class="thumbs" id="thumbnails"></div>
+        </section>
+        <section class="product-info">
+          <p class="eyebrow" id="product-code"></p>
+          <h1 id="product-name">Product details</h1>
+          <div class="price" id="product-price"></div>
+          <div id="product-stock"></div>
+          <p id="product-description" class="preserve muted"></p>
+          <div class="spread align-items-center border-top pt-4">
+            <label for="quantity" class="fw-semibold">Quantity</label>
+            <div class="stepper">
+              <button type="button" id="qty-less" aria-label="Reduce quantity">
+                <svg class="icon" aria-hidden="true"><use href="images/icons.svg#minus"></use></svg>
+              </button>
+              <input id="quantity" type="number" inputmode="numeric" min="1" value="1" required />
+              <button type="button" id="qty-more" aria-label="Increase quantity">
+                <svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"></use></svg>
+              </button>
+            </div>
+          </div>
+          <div class="buy-actions">
+            <button class="btn btn-primary" type="button" id="add-cart" disabled>
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#shopping-bag"></use></svg>
+              Add to cart
+            </button>
+            <button class="btn btn-outline" type="button" id="buy-now" disabled>
+              Buy now
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+            </button>
+          </div>
+          <div class="fine-lines small">
+            <a href="index.html#delivery">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#truck"></use></svg>
+              See delivery areas and fees
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"></use></svg>
+            </a>
+            <span id="payment-terms"></span>
+          </div>
+        </section>
+      </div>
+      <section class="section" id="related-section" hidden>
+        <h2>
+          More in
+          <span id="related-title"></span>
+        </h2>
+        <div class="product-grid mt-4" id="related-products"></div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

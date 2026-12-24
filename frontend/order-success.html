@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order received · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="order-success" data-roles="customer">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page medium" hidden>
+      <article class="stack" id="customer-order">
+        <header class="sheet receipt-heading">
+          <div class="round-icon">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#check"></use></svg>
+          </div>
+          <div>
+            <h1 id="receipt-heading">Order received</h1>
+            <p id="order-status-line" class="mb-0"></p>
+          </div>
+        </header>
+        <div class="two-col align-items-start">
+          <section class="sheet payment-panel" id="payment" aria-label="Payment" aria-live="polite"></section>
+          <section class="sheet">
+            <h2>Delivery details</h2>
+            <div class="address" id="address"></div>
+            <div id="order-totals"></div>
+          </section>
+        </div>
+        <section class="sheet">
+          <h2>Order tracking</h2>
+          <ol class="timeline" id="timeline"></ol>
+        </section>
+        <div class="actions">
+          <a class="btn btn-primary" id="view-order" href="myorders.html">
+            View full order
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+          </a>
+          <a class="btn btn-outline" href="myorders.html">My orders</a>
+          <a class="btn btn-outline" href="shop.html">Continue shopping</a>
+          <button class="btn btn-outline" type="button" data-action="print">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#printer"></use></svg>
+            Print
+          </button>
+        </div>
+      </article>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

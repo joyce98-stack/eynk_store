@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+build/
+.env
+.env.local
+.env.*.local
+*.log
+tsconfig.tsbuildinfo
+drizzle/meta/_journal.json.bak
+
+# Keep seeded product photos under backend/media/products tracked;
+# ignore customer/store runtime photo uploads (file paths are stored in DB, files on disk).
+backend/media/uploads/*
+!backend/media/uploads/.gitkeep

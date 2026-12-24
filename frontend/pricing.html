@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pricing · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="pricing" data-roles="owner">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Inventory</p>
+          <h1>Pricing</h1>
+        </div>
+        <div class="actions">
+          <a class="btn btn-outline" href="#bulk">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#calculator"></use></svg>
+            Bulk pricing
+          </a>
+          <a class="btn btn-outline" href="#history">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#history"></use></svg>
+            Price history
+          </a>
+        </div>
+      </div>
+      <div class="stack">
+        <section class="sheet">
+          <div class="section-head">
+            <h2>Edit prices</h2>
+            <select
+              id="pricing-category"
+              class="form-select w-auto"
+              aria-label="Filter products by category"
+            ></select>
+          </div>
+          <div id="price-list" class="table-scroll"></div>
+          <p class="hint">
+            Leave a sale price blank to end the sale. Orders already placed keep their original prices.
+          </p>
+        </section>
+        <section class="sheet" id="bulk">
+          <h2>Bulk price change</h2>
+          <form method="post" id="bulk-pricing" class="stack">
+            <div class="form-grid three">
+              <label>
+                Category
+                <select class="form-select" name="categoryId" required></select>
+              </label>
+              <label>
+                Change type
+                <select class="form-select" name="mode">
+                  <option value="percent">Percentage (%)</option>
+                  <option value="fixed">Fixed amount (KES)</option>
+                </select>
+              </label>
+              <label>
+                Change
+                <input
+                  type="number"
+                  name="amount"
+                  class="form-control"
+                  placeholder="Use a minus sign for a reduction"
+                  step="any"
+                  required
+                />
+              </label>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" name="includeSale" />
+              Adjust existing sale prices too
+            </label>
+            <div class="form-feedback" role="alert"></div>
+            <div class="actions">
+              <button class="btn btn-outline">Preview changes</button>
+              <button id="apply-prices" type="button" class="btn btn-primary" hidden>Apply changes</button>
+            </div>
+          </form>
+          <div id="preview-prices" class="table-scroll mt-3" hidden></div>
+        </section>
+        <section class="sheet" id="history">
+          <h2>Price history</h2>
+          <div id="price-history" class="table-scroll"></div>
+        </section>
+      </div>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

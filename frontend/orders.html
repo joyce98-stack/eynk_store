@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Store orders · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="orders" data-roles="owner staff">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Fulfilment</p>
+          <h1>Orders</h1>
+        </div>
+        <a href="deliveries.html" class="btn btn-outline">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#truck"></use></svg>
+          Deliveries
+        </a>
+      </div>
+      <div class="tabs mb-3" id="order-tabs" aria-label="Filter by order status"></div>
+      <form id="order-filters" class="sheet toolbar" role="search">
+        <label class="search-control">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#search"></use></svg>
+          <input type="search" name="q" aria-label="Search orders" placeholder="Order, customer or phone…" />
+        </label>
+        <select class="form-select" name="zoneId" aria-label="Delivery area">
+          <option value="">All delivery areas</option>
+        </select>
+        <label class="inline-field">
+          From
+          <input type="date" class="form-control" name="from" />
+        </label>
+        <label class="inline-field">
+          To
+          <input type="date" class="form-control" name="to" />
+        </label>
+        <button type="reset" class="text-link">Clear</button>
+      </form>
+      <div id="order-count" class="small muted mb-3" role="status"></div>
+      <div class="sheet table-scroll p-0" id="order-list"><p class="loading">Loading orders…</p></div>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

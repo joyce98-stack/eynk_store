@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quick add · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="quick-add" data-roles="owner staff">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page narrow-form" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Inventory</p>
+          <h1>Quick add</h1>
+        </div>
+        <a class="arrow-link" href="product-edit.html">
+          Full form
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+        </a>
+      </div>
+      <section class="sheet" id="quick-saved" aria-live="polite" hidden>
+        <p class="notice success">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#circle-check"></use></svg>
+          Your product is live in the shop.
+        </p>
+        <div class="mini-product mb-4" id="saved-summary"></div>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="add-another">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#camera"></use></svg>
+            Add another
+          </button>
+          <a class="btn btn-outline" id="edit-saved">Edit details</a>
+          <a class="btn btn-outline" id="view-saved">
+            View in shop
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-up-right"></use></svg>
+          </a>
+        </div>
+      </section>
+      <form method="post" id="quick-form" class="stack">
+        <div class="camera-zone" id="camera-zone">
+          <div id="photo-empty">
+            <div class="round-icon">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#camera"></use></svg>
+            </div>
+            <h2>Take a product photo</h2>
+            <p class="muted small">Use daylight and a clear background.</p>
+          </div>
+          <img alt="Product preview" id="quick-preview" hidden />
+          <div class="actions justify-content-center">
+            <button type="button" id="open-camera" class="btn btn-primary">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#camera"></use></svg>
+              Open camera
+            </button>
+            <button type="button" id="open-files" class="btn btn-outline">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#image-up"></use></svg>
+              From gallery
+            </button>
+          </div>
+          <input
+            id="camera"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            aria-label="Take a product photo with camera"
+            hidden
+          />
+          <input id="gallery" type="file" accept="image/*" aria-label="Choose a product photo from files" hidden />
+          <div id="compression" class="hint" aria-live="polite"></div>
+        </div>
+        <div class="sheet stack">
+          <label>
+            Selling price
+            <span class="price-input">
+              <span>KES</span>
+              <input
+                type="number"
+                name="price"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                id="qa-price"
+                placeholder="0"
+                required
+              />
+            </span>
+          </label>
+          <div>
+            <div class="spread">
+              <label for="qa-cat">Category</label>
+              <button type="button" class="text-link" data-action="new-category">+ New category</button>
+            </div>
+            <select id="qa-cat" name="categoryId" class="form-select" required>
+              <option value="">Pick a category…</option>
+            </select>
+          </div>
+          <div class="form-grid">
+            <label>
+              Name
+              <small>Optional</small>
+              <input id="qa-name" name="name" class="form-control" placeholder="Add a name later" />
+            </label>
+            <label>
+              Stock
+              <small>Optional</small>
+              <input
+                type="number"
+                inputmode="numeric"
+                name="stock"
+                id="qa-stock"
+                class="form-control"
+                min="0"
+                step="1"
+                placeholder="Defaults to 1"
+              />
+            </label>
+          </div>
+          <p class="hint">
+            When you save, the item goes live immediately. You can add descriptions and more photos later.
+          </p>
+        </div>
+        <div class="form-feedback" role="alert"></div>
+        <button class="btn btn-primary btn-lg w-100 publish-btn" id="publish">
+          Publish product
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+        </button>
+      </form>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

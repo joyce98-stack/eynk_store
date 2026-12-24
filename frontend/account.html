@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My account · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="account" data-roles="*">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page medium" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Profile</p>
+          <h1>My account</h1>
+        </div>
+        <button type="button" class="btn btn-outline" data-action="logout">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#log-out"></use></svg>
+          Log out
+        </button>
+      </div>
+      <div class="stat-grid three mb-4" id="account-stats" hidden>
+        <a class="stat" href="myorders.html">
+          Total orders
+          <strong id="account-total"></strong>
+        </a>
+        <a class="stat" href="myorders.html">
+          In progress
+          <strong id="account-active"></strong>
+        </a>
+        <a class="stat" href="notifications.html">
+          Unread alerts
+          <strong data-unread></strong>
+        </a>
+      </div>
+      <div class="cart-layout">
+        <form method="post" id="account-form" class="sheet stack">
+          <h2>Profile details</h2>
+          <label>
+            Full name
+            <input class="form-control" name="name" autocomplete="name" minlength="2" required />
+          </label>
+          <label>
+            Phone number
+            <input class="form-control" type="tel" name="phone" placeholder="0712 345 678" autocomplete="tel" />
+          </label>
+          <label>
+            Sign-in email
+            <input class="form-control" name="email" type="email" readonly />
+          </label>
+          <div class="form-feedback" role="alert"></div>
+          <button class="btn btn-primary align-self-start">Save profile</button>
+        </form>
+        <aside class="sheet">
+          <h2>Your account</h2>
+          <p class="small muted" id="member-since"></p>
+          <div class="link-list">
+            <a id="account-orders" href="myorders.html">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#package"></use></svg>
+              My orders
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"></use></svg>
+            </a>
+            <a href="notifications.html">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#bell"></use></svg>
+              Notifications
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"></use></svg>
+            </a>
+            <a href="change-password.html">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#key-round"></use></svg>
+              Change password
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"></use></svg>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

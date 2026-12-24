@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkout · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="checkout" data-roles="customer">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="cart.html">Your cart</a>
+        <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"></use></svg>
+        Checkout
+      </nav>
+      <h1 class="mb-4">Checkout</h1>
+      <form method="post" id="checkout-form" class="cart-layout">
+        <div class="stack">
+          <section class="sheet">
+            <h2>
+              <span class="step-num">1</span>
+              Contact details
+            </h2>
+            <div class="form-grid">
+              <label>
+                Full name
+                <input id="co-name" class="form-control" name="name" autocomplete="name" minlength="2" required />
+              </label>
+              <label>
+                Phone number
+                <input
+                  id="co-phone"
+                  class="form-control"
+                  name="phone"
+                  type="tel"
+                  autocomplete="tel"
+                  placeholder="0712 345 678"
+                  required
+                />
+              </label>
+            </div>
+          </section>
+          <section class="sheet">
+            <h2>
+              <span class="step-num">2</span>
+              Delivery
+            </h2>
+            <div class="form-grid">
+              <div class="full">
+                <label class="w-100">
+                  Delivery area
+                  <select id="co-zone" class="form-select" name="zoneId" required>
+                    <option value="">Choose your delivery area…</option>
+                  </select>
+                </label>
+                <span id="zone-hint" class="hint"></span>
+              </div>
+              <label class="full">
+                Delivery address
+                <input
+                  id="co-address"
+                  class="form-control"
+                  name="deliveryAddress"
+                  autocomplete="street-address"
+                  placeholder="Street, building, house or apartment number"
+                  minlength="4"
+                  required
+                />
+              </label>
+              <label class="full">
+                Landmark
+                <small>Optional</small>
+                <input
+                  id="co-landmark"
+                  class="form-control"
+                  name="landmark"
+                  placeholder="A nearby building or location"
+                  maxlength="300"
+                />
+              </label>
+              <label>
+                Preferred date
+                <small>Optional</small>
+                <input id="co-date" class="form-control" name="preferredDate" type="date" />
+              </label>
+              <label>
+                Preferred time
+                <small>Optional</small>
+                <select id="co-time" class="form-select" name="preferredTime">
+                  <option value="">Any time</option>
+                  <option>8:30 – 11:30</option>
+                  <option>11:30 – 14:30</option>
+                  <option>14:30 – 17:30</option>
+                  <option>Call to arrange</option>
+                </select>
+              </label>
+              <label class="full">
+                Order notes
+                <small>Optional</small>
+                <textarea
+                  id="co-notes"
+                  class="form-control"
+                  name="notes"
+                  rows="3"
+                  maxlength="1500"
+                  placeholder="Gate instructions, best time to call or gift notes"
+                ></textarea>
+              </label>
+            </div>
+          </section>
+          <section class="sheet">
+            <h2>
+              <span class="step-num">3</span>
+              <span id="payment-title">Payment</span>
+            </h2>
+            <p class="muted" id="payment-terms"></p>
+            <div id="payment-options" class="stack-sm">
+              <div class="pay-choice" id="pay-prompt" hidden>
+                <label class="check-row">
+                  <input type="radio" name="paymentMethod" value="mpesa" />
+                  <svg class="icon" aria-hidden="true"><use href="images/icons.svg#smartphone"></use></svg>
+                  M-Pesa prompt on your phone
+                </label>
+                <div id="prompt-details" hidden>
+                  <label class="w-100">
+                    M-Pesa number that will pay
+                    <input
+                      id="co-mpesa"
+                      type="tel"
+                      class="form-control"
+                      name="mpesaPhone"
+                      placeholder="07XX XXX XXX"
+                    />
+                  </label>
+                  <p class="hint">Enter your PIN on your phone only, never on this site.</p>
+                </div>
+              </div>
+              <div class="pay-choice" id="pay-till" hidden>
+                <label class="check-row">
+                  <input type="radio" name="paymentMethod" value="till" />
+                  <svg class="icon" aria-hidden="true"><use href="images/icons.svg#landmark"></use></svg>
+                  Pay to the store Till
+                </label>
+                <p class="hint">
+                  Pay to Till
+                  <strong id="checkout-till"></strong>
+                  after placing your order. Enter the M-Pesa code from your SMS for the store to verify.
+                </p>
+              </div>
+              <div class="pay-choice" id="pay-cod" hidden>
+                <label class="check-row">
+                  <input type="radio" name="paymentMethod" value="cod" />
+                  <svg class="icon" aria-hidden="true"><use href="images/icons.svg#banknote"></use></svg>
+                  Pay on delivery
+                </label>
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside class="sheet sticky-summary">
+          <div class="spread">
+            <h2 class="mb-0">Order summary</h2>
+            <a class="text-link" href="cart.html">Edit cart</a>
+          </div>
+          <div id="checkout-totals" aria-live="polite"><p class="loading">Checking your cart…</p></div>
+          <div id="checkout-warning"></div>
+          <div class="form-feedback" role="alert"></div>
+          <button id="place-order" class="btn btn-primary w-100 mt-3" disabled>Choose your delivery area</button>
+          <p class="hint text-center">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#lock-keyhole"></use></svg>
+            Prices and stock are checked at checkout.
+          </p>
+        </aside>
+      </form>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your cart · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="cart">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status" hidden></div>
+    <main id="main" class="wrap page">
+      <div class="page-head">
+        <h1>Your cart</h1>
+        <a class="arrow-link" href="shop.html">
+          Continue shopping
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+        </a>
+      </div>
+      <div class="cart-layout" id="cart-content">
+        <section id="cart-lines" aria-label="Cart items" aria-live="polite">
+          <p class="loading">Checking prices and stock…</p>
+        </section>
+        <aside id="cart-summary" class="sheet sticky-summary">
+          <h2 class="mb-4">Order summary</h2>
+          <div class="spread mb-2">
+            <span>Items subtotal</span>
+            <strong id="cart-subtotal"></strong>
+          </div>
+          <p class="small muted">Choose an area at checkout for the delivery fee and final total.</p>
+          <div id="cart-minimum"></div>
+          <a class="btn btn-primary w-100 mt-2" href="checkout.html" id="go-checkout">
+            Go to checkout
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+          </a>
+          <p class="small muted mt-3 mb-0" id="payment-terms"></p>
+        </aside>
+      </div>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

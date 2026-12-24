@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Product editor · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="product-edit" data-roles="owner staff">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page editor" hidden>
+      <nav class="crumbs">
+        <a href="products.html">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-left"></use></svg>
+          All products
+        </a>
+      </nav>
+      <div class="page-head">
+        <h1 id="editor-title">New product</h1>
+        <a href="quick-add.html" class="arrow-link">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#camera"></use></svg>
+          Quick add
+        </a>
+      </div>
+      <form method="post" id="product-form" class="cart-layout">
+        <div class="stack">
+          <section class="sheet">
+            <h2>Photos</h2>
+            <div class="photo-picker">
+              <div id="editor-photos"></div>
+              <label class="upload-tile">
+                <svg class="icon" aria-hidden="true"><use href="images/icons.svg#image-plus"></use></svg>
+                Add photos
+                <input id="editor-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden />
+              </label>
+            </div>
+            <p class="hint" id="upload-status">
+              Use the star to choose a cover photo. Up to 12 JPG, PNG or WebP files, 10 MB each.
+            </p>
+          </section>
+          <section class="sheet stack">
+            <h2>Details</h2>
+            <label>
+              Product name
+              <input
+                id="pe-name"
+                class="form-control"
+                name="name"
+                placeholder="e.g. 1.7L Electric Kettle"
+                minlength="2"
+                required
+              />
+            </label>
+            <div>
+              <div class="spread">
+                <label for="pe-cat">Category</label>
+                <button type="button" class="text-link" data-action="new-category">+ New category</button>
+              </div>
+              <select id="pe-cat" name="categoryId" class="form-select" required>
+                <option value="">Choose a category…</option>
+              </select>
+            </div>
+            <label>
+              Description
+              <textarea
+                id="pe-desc"
+                name="description"
+                class="form-control"
+                rows="5"
+                placeholder="Size, capacity, materials, warranty or care instructions"
+              ></textarea>
+            </label>
+          </section>
+          <section class="sheet">
+            <h2>Price &amp; stock</h2>
+            <div class="form-grid">
+              <label>
+                Regular price (KES)
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  step="1"
+                  required
+                  class="form-control"
+                  name="price"
+                />
+              </label>
+              <label>
+                Sale price (KES)
+                <small>Optional</small>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  step="1"
+                  class="form-control"
+                  name="salePrice"
+                  placeholder="No sale"
+                />
+              </label>
+              <label>
+                Physical stock
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  value="0"
+                  class="form-control"
+                  name="stock"
+                  required
+                />
+              </label>
+            </div>
+          </section>
+        </div>
+        <aside class="sheet sticky-summary stack">
+          <h2>Visibility</h2>
+          <label class="check-row">
+            <input type="checkbox" name="visible" checked />
+            Visible in the shop
+          </label>
+          <label class="check-row">
+            <input type="checkbox" name="featured" />
+            Feature on homepage
+          </label>
+          <p class="hint">
+            Uncheck visibility to hide this product without deleting it. Products in hidden categories are also
+            hidden.
+          </p>
+          <div class="form-feedback" role="alert"></div>
+          <button class="btn btn-primary" id="save-product">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#save"></use></svg>
+            Save product
+          </button>
+          <a class="btn btn-outline" href="products.html">Cancel</a>
+        </aside>
+      </form>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

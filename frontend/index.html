@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kitchenware &amp; electronics in Nairobi · EYNK Store</title>
+    <meta
+      name="description"
+      content="Cookware, kitchen electronics, bakeware and everyday kitchen essentials from EYNK Store, Nairobi. Browse in KES and request delivery across Kenya."
+    />
+    <link rel="preload" as="image" href="images/kitchen.webp" />
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="index">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status" hidden></div>
+    <main id="main" class="home">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-art">
+          <img
+            src="images/kitchen.webp"
+            alt="A cream stand mixer, copper tins and wooden kitchen tools on a sunlit counter"
+            width="3100"
+            height="1050"
+            fetchpriority="high"
+          />
+          <!-- A tag is shown only if the matching item is available in the catalogue. -->
+          <button
+            type="button"
+            class="product-tag tag-mixer"
+            data-match="stand-mixer"
+            aria-label="View mixer"
+            hidden
+          >
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"></use></svg>
+          </button>
+          <button
+            type="button"
+            class="product-tag tag-tins"
+            data-match="cake-tin"
+            aria-label="View cake tins"
+            hidden
+          >
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"></use></svg>
+          </button>
+          <button
+            type="button"
+            class="product-tag tag-rolling"
+            data-match="rolling-pin"
+            aria-label="View rolling pin"
+            hidden
+          >
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"></use></svg>
+          </button>
+        </div>
+        <div class="wrap hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow rule">Kitchenware &amp; electronics</p>
+            <h1 id="hero-title">
+              Your kitchen
+              <br />
+              <em>starts here.</em>
+            </h1>
+            <p class="hero-intro">
+              Quality cookware, appliances and everyday kitchen essentials, delivered to your door.
+            </p>
+            <a href="shop.html" class="btn btn-primary btn-lg">
+              Shop all products
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap section categories-section" id="categories" aria-labelledby="category-heading">
+        <div class="section-head">
+          <h2 id="category-heading">Shop by category</h2>
+          <a class="arrow-link" href="shop.html">
+            View all
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+          </a>
+        </div>
+        <div id="departments" class="department-grid"><p class="loading">Loading categories…</p></div>
+        <template id="department-template">
+          <a class="department">
+            <div class="department-photo"></div>
+            <span></span>
+          </a>
+        </template>
+      </section>
+
+      <section class="wrap section shelf" id="featured" aria-labelledby="shelf-title">
+        <div class="section-head">
+          <h2 id="shelf-title">Featured products</h2>
+          <div class="tabs" aria-label="Select a collection" id="collections">
+            <button type="button" data-sort="featured" aria-pressed="true">Featured</button>
+            <button type="button" data-sort="newest" aria-pressed="false">New arrivals</button>
+            <button type="button" data-sort="sale" aria-pressed="false">On sale</button>
+          </div>
+        </div>
+        <div id="home-products" class="product-grid"><p class="loading">Loading products…</p></div>
+        <div class="text-center mt-4 pt-2">
+          <a class="btn btn-outline" id="collection-link" href="shop.html">
+            Browse all products
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+          </a>
+        </div>
+      </section>
+
+      <section class="delivery-section" id="delivery" aria-labelledby="delivery-title">
+        <div class="wrap row-gap-4 two-col align-items-start">
+          <div>
+            <p class="eyebrow rule">Delivery &amp; payment</p>
+            <h2 id="delivery-title">
+              From our store
+              <br />
+              to your
+              <em>kitchen.</em>
+            </h2>
+            <p>Choose an area at checkout to see the delivery fee before you place your order.</p>
+            <p id="payment-terms"></p>
+            <a class="arrow-link" href="myorders.html">
+              Track your order
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+            </a>
+          </div>
+          <div id="delivery-zones" class="sheet"><p class="loading">Loading delivery fees…</p></div>
+        </div>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

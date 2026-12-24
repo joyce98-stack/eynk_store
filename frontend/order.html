@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Track your order · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="order" data-roles="customer">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page medium" hidden>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="myorders.html">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-left"></use></svg>
+          My orders
+        </a>
+      </nav>
+      <article id="customer-order" class="stack">
+        <div class="page-head">
+          <div>
+            <h1 id="order-number">Order details</h1>
+            <div id="order-info" class="muted mt-2"></div>
+          </div>
+          <div class="actions">
+            <button type="button" data-action="refresh" class="btn btn-outline">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#refresh-cw"></use></svg>
+              Refresh
+            </button>
+            <button type="button" data-action="print" class="btn btn-outline">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#printer"></use></svg>
+              Print
+            </button>
+            <button type="button" id="cancel-order" class="btn btn-danger-soft" hidden>Cancel order</button>
+          </div>
+        </div>
+        <section class="sheet">
+          <h2>Order tracking</h2>
+          <ol id="timeline" class="timeline"></ol>
+          <p id="cancel-hint" class="hint mt-4" hidden>You can cancel this order until the store packs it.</p>
+        </section>
+        <div class="two-col align-items-start">
+          <section class="sheet payment-panel" id="payment" aria-label="Payment" aria-live="polite"></section>
+          <section class="sheet">
+            <h2>Delivery details</h2>
+            <div id="address" class="address"></div>
+          </section>
+        </div>
+        <section class="sheet">
+          <h2>Items ordered</h2>
+          <div id="order-items"></div>
+          <div id="order-totals"></div>
+        </section>
+        <section class="sheet">
+          <h2>Order activity</h2>
+          <div id="events"></div>
+        </section>
+      </article>
+      <template id="cancel-template">
+        <form method="post" id="cancel-form" class="stack">
+          <p>
+            Cancellation releases the reserved stock and can’t be undone. If you’ve paid, the store will arrange
+            your refund.
+          </p>
+          <label>
+            Reason
+            <small>Optional</small>
+            <textarea class="form-control" name="reason" rows="3" maxlength="500"></textarea>
+          </label>
+          <div class="form-feedback" role="alert"></div>
+          <div class="actions">
+            <button type="button" data-close class="btn btn-outline">Keep order</button>
+            <button class="btn btn-danger">Yes, cancel order</button>
+          </div>
+        </form>
+      </template>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

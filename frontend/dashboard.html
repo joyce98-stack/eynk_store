@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Store dashboard · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="dashboard" data-roles="owner staff">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Store dashboard</p>
+          <h1 id="greeting">Overview</h1>
+        </div>
+        <div class="actions">
+          <a href="quick-add.html" class="btn btn-primary">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#camera"></use></svg>
+            Quick add
+          </a>
+          <a href="product-edit.html" class="btn btn-outline">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#package-plus"></use></svg>
+            New product
+          </a>
+        </div>
+      </div>
+      <div class="stack" id="dashboard">
+        <section id="overview" class="stat-grid" aria-label="Order statistics">
+          <a class="stat" id="today-link" href="orders.html">
+            Orders today
+            <strong id="today-count"></strong>
+          </a>
+          <a class="stat" href="orders.html?status=received">
+            Awaiting confirmation
+            <strong id="awaiting-count"></strong>
+          </a>
+          <a class="stat" href="deliveries.html">
+            Confirmed or packed
+            <strong id="preparing-count"></strong>
+          </a>
+          <a class="stat" href="orders.html?status=out_for_delivery">
+            Out for delivery
+            <strong id="out-count"></strong>
+          </a>
+          <div class="stat">
+            Order value
+            <small>Excl. cancelled</small>
+            <strong id="order-value"></strong>
+          </div>
+        </section>
+        <div class="two-col dashboard-sections">
+          <section class="sheet">
+            <div class="section-head">
+              <h2>Last 7 days</h2>
+              <a class="arrow-link" data-owner href="reports.html">
+                Reports
+                <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+              </a>
+            </div>
+            <div class="muted small">Order value in KES</div>
+            <div id="weekly-chart" class="chart"></div>
+          </section>
+          <section class="sheet">
+            <div class="section-head">
+              <h2>
+                Low stock
+                <span id="low-stock-count"></span>
+              </h2>
+              <a class="arrow-link" href="products.html?stock=low">
+                Manage
+                <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+              </a>
+            </div>
+            <div id="low-stock"></div>
+          </section>
+        </div>
+        <section class="sheet">
+          <div class="section-head">
+            <h2>Recent orders</h2>
+            <a class="arrow-link" href="orders.html">
+              All orders
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+            </a>
+          </div>
+          <div id="order-list" class="table-scroll"></div>
+        </section>
+      </div>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

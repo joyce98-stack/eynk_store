@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deliveries · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="deliveries" data-roles="owner staff">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Dispatch</p>
+          <h1>Deliveries</h1>
+        </div>
+        <a class="btn btn-outline" href="orders.html">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#package"></use></svg>
+          All orders
+        </a>
+      </div>
+      <section aria-label="Rider workload" id="workload" class="stat-grid mb-4"></section>
+      <div class="tabs mb-4" id="delivery-filters" aria-label="Delivery filters">
+        <button type="button" data-tab="unassigned" aria-pressed="true">Unassigned</button>
+        <button type="button" data-tab="active">Assigned</button>
+        <button type="button" data-tab="delivered">Delivered</button>
+        <button type="button" data-tab="all">All open</button>
+      </div>
+      <section
+        id="dispatch-board"
+        class="two-col align-items-start"
+        aria-label="Delivery board"
+        aria-live="polite"
+      ></section>
+      <template id="dispatch-card">
+        <article class="sheet stack">
+          <div class="order-labels"></div>
+          <div class="address"></div>
+          <div class="collection-note"></div>
+          <div class="actions">
+            <select class="form-select" aria-label="Assign rider"></select>
+            <div class="next-action"></div>
+            <a class="text-link">Manage order</a>
+          </div>
+        </article>
+      </template>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

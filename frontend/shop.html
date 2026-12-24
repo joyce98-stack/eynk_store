@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shop all products · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="shop">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status" hidden></div>
+    <main id="main" class="wrap page">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a>
+        <svg class="icon" aria-hidden="true"><use href="images/icons.svg#chevron-right"></use></svg>
+        Shop
+      </nav>
+      <div class="page-head">
+        <h1 id="shop-heading">Shop all products</h1>
+        <span id="shop-count" class="muted" role="status"></span>
+      </div>
+      <div class="shop-layout">
+        <form id="filters" class="filters" role="search">
+          <div class="spread">
+            <h2 class="filter-title">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#sliders-horizontal"></use></svg>
+              Filters
+            </h2>
+            <button class="text-link" type="reset">Clear all</button>
+          </div>
+          <label class="search-control">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#search"></use></svg>
+            <input type="search" name="q" placeholder="Search products…" aria-label="Search shop" />
+          </label>
+          <fieldset>
+            <legend>Category</legend>
+            <div id="category-filter" class="stack-sm"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Price range (KES)</legend>
+            <div class="d-flex gap-2">
+              <input
+                type="number"
+                name="min"
+                min="0"
+                class="form-control"
+                aria-label="Minimum price"
+                placeholder="Min"
+              />
+              <input
+                type="number"
+                name="max"
+                min="0"
+                class="form-control"
+                aria-label="Maximum price"
+                placeholder="Max"
+              />
+            </div>
+          </fieldset>
+          <fieldset class="stack-sm">
+            <legend>Availability</legend>
+            <label class="check-row">
+              <input type="checkbox" name="stock" value="1" />
+              In stock only
+            </label>
+            <label class="check-row">
+              <input type="checkbox" name="sale" value="1" />
+              On sale
+            </label>
+          </fieldset>
+          <button class="btn btn-primary filter-apply" type="submit">Apply filters</button>
+        </form>
+        <section aria-label="Products">
+          <div class="spread catalog-tools mb-4">
+            <button
+              type="button"
+              class="btn btn-outline filter-toggle"
+              aria-expanded="false"
+              aria-controls="filters"
+            >
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#sliders-horizontal"></use></svg>
+              Filters
+            </button>
+            <div id="active-filters" class="d-flex gap-2 flex-wrap"></div>
+            <label class="inline-field">
+              <span>Sort by</span>
+              <select class="form-select" id="sort" aria-label="Sort products">
+                <option value="featured">Featured</option>
+                <option value="newest">Newest first</option>
+                <option value="price_asc">Price: low to high</option>
+                <option value="price_desc">Price: high to low</option>
+                <option value="name">Name: A to Z</option>
+              </select>
+            </label>
+          </div>
+          <div class="product-grid" id="shop-products"><p class="loading">Loading products…</p></div>
+          <button type="button" class="btn btn-outline mx-auto mt-4" id="show-more" hidden>
+            Show more products
+          </button>
+        </section>
+      </div>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

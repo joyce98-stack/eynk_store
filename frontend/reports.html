@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sales reports · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="reports" data-roles="owner">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Store performance</p>
+          <h1>Reports</h1>
+        </div>
+        <div id="report-period" class="tabs" aria-label="Group orders by">
+          <button data-tab="day" aria-pressed="true">By day</button>
+          <button data-tab="week">By week</button>
+          <button data-tab="month">By month</button>
+        </div>
+      </div>
+      <form id="report-dates" class="toolbar sheet">
+        <label class="inline-field">
+          From
+          <input type="date" class="form-control" name="from" required />
+        </label>
+        <label class="inline-field">
+          To
+          <input type="date" class="form-control" name="to" required />
+        </label>
+        <button class="btn btn-outline">Apply range</button>
+        <button class="text-link" type="reset">Reset</button>
+        <span class="ms-auto muted small" id="date-range"></span>
+      </form>
+      <div class="stack" id="report-data">
+        <section class="stat-grid four" aria-label="Sales statistics">
+          <div class="stat">
+            Order value
+            <strong id="revenue"></strong>
+          </div>
+          <div class="stat">
+            Money received
+            <strong id="collected"></strong>
+          </div>
+          <div class="stat">
+            Still owed
+            <strong id="outstanding"></strong>
+          </div>
+          <div class="stat">
+            Orders
+            <strong id="order-count"></strong>
+          </div>
+        </section>
+        <section class="sheet">
+          <h2>Sales trend</h2>
+          <p class="muted small" id="sales-hint"></p>
+          <div id="sales-chart" class="chart"></div>
+        </section>
+        <div class="two-col">
+          <section class="sheet">
+            <h2>Best sellers</h2>
+            <div id="best-sellers"></div>
+          </section>
+          <section class="sheet">
+            <h2>Orders by status</h2>
+            <div id="by-status"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

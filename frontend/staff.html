@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staff &amp; riders · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="staff" data-roles="owner">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Accounts</p>
+          <h1>Staff &amp; riders</h1>
+        </div>
+      </div>
+      <form method="post" id="create-team" class="sheet stack mb-4">
+        <h2>New team member</h2>
+        <p class="muted small">
+          You’ll receive a temporary password to share privately. They must change it the first time they sign in.
+        </p>
+        <div class="form-grid four">
+          <label>
+            Role
+            <select name="role" class="form-select">
+              <option value="staff">Staff</option>
+              <option value="rider">Rider</option>
+            </select>
+          </label>
+          <label>
+            Full name
+            <input class="form-control" name="name" minlength="2" autocomplete="off" required />
+          </label>
+          <label>
+            Email address
+            <input class="form-control" name="email" type="email" autocomplete="off" required />
+          </label>
+          <label>
+            Phone number
+            <small>Optional</small>
+            <input class="form-control" name="phone" type="tel" placeholder="0712 345 678" autocomplete="off" />
+          </label>
+        </div>
+        <div class="form-feedback" role="alert"></div>
+        <button class="btn btn-primary align-self-start">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#user-plus"></use></svg>
+          Create account
+        </button>
+      </form>
+      <div id="team-tabs" class="tabs mb-4" aria-label="Account type">
+        <button data-tab="staff" aria-pressed="true">Staff</button>
+        <button data-tab="rider">Riders</button>
+      </div>
+      <div class="sheet table-scroll p-0 mb-4" id="team-list"></div>
+      <section class="sheet">
+        <h2>Store owner</h2>
+        <div id="owner-list"></div>
+        <a class="text-link" href="change-password.html">Change your password</a>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

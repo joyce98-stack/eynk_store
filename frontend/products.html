@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Products &amp; stock · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="products" data-roles="owner staff">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Inventory</p>
+          <h1>Products</h1>
+          <div id="inventory-summary" class="muted mt-2"></div>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="quick-add.html">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#camera"></use></svg>
+            Quick add
+          </a>
+          <a class="btn btn-outline" href="product-edit.html">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"></use></svg>
+            Add product
+          </a>
+        </div>
+      </div>
+      <form id="product-filters" class="toolbar sheet" role="search">
+        <label class="search-control">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#search"></use></svg>
+          <input name="q" type="search" placeholder="Search name or code…" aria-label="Search products" />
+        </label>
+        <select class="form-select" name="category" aria-label="Category">
+          <option value="">All categories</option>
+        </select>
+        <select class="form-select" name="visibility" aria-label="Visibility">
+          <option value="">All visibility</option>
+          <option value="visible">Visible</option>
+          <option value="hidden">Hidden</option>
+        </select>
+        <select class="form-select" name="stock" aria-label="Stock level">
+          <option value="">All stock levels</option>
+          <option value="low">Low stock</option>
+          <option value="out">Out of stock</option>
+        </select>
+        <button type="reset" class="text-link">Clear filters</button>
+      </form>
+      <div id="inventory" class="sheet table-scroll p-0"><p class="loading">Loading inventory…</p></div>
+      <p class="hint mt-3">
+        Available stock excludes quantities held for unconfirmed orders. Hiding a product keeps its order history.
+      </p>
+      <template id="inventory-table">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Physical stock</th>
+              <th>Available</th>
+              <th>Visibility</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </template>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

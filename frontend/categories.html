@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Product categories · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="categories" data-roles="owner staff">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Inventory</p>
+          <h1>Categories</h1>
+        </div>
+        <a class="arrow-link" href="products.html">
+          Products
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-right"></use></svg>
+        </a>
+      </div>
+      <form method="post" id="add-category" class="sheet stack mb-4">
+        <h2>New category</h2>
+        <div class="form-grid three align-items-end">
+          <label>
+            Name
+            <input name="name" class="form-control" required minlength="2" placeholder="e.g. Glassware" />
+          </label>
+          <label>
+            Description
+            <small>Optional</small>
+            <input name="description" class="form-control" placeholder="Items in this department" />
+          </label>
+          <label>
+            Short note
+            <small>Optional</small>
+            <input name="note" class="form-control" placeholder="Pour · Serve" />
+          </label>
+        </div>
+        <div class="form-feedback" role="alert"></div>
+        <button class="btn btn-primary align-self-start">
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"></use></svg>
+          Add category
+        </button>
+      </form>
+      <p class="muted">
+        Turning off a category hides all its products from the shop. Lower sort numbers come first.
+      </p>
+      <div class="two-col" id="category-list"></div>
+      <template id="category-editor">
+        <form method="post" class="sheet stack">
+          <div class="spread">
+            <h2></h2>
+            <span class="pill"></span>
+          </div>
+          <div class="form-grid">
+            <label>
+              Category name
+              <input name="name" class="form-control" minlength="2" required />
+            </label>
+            <label>
+              Sort number
+              <input name="sortOrder" type="number" class="form-control" step="1" required />
+            </label>
+            <label class="full">
+              Description
+              <textarea name="description" class="form-control" rows="2"></textarea>
+            </label>
+            <label>
+              Short note
+              <input name="note" class="form-control" />
+            </label>
+            <label class="check-row align-self-end py-2">
+              <input name="active" type="checkbox" />
+              Active
+            </label>
+          </div>
+          <div class="form-feedback" role="alert"></div>
+          <button class="btn btn-outline align-self-start">Save category</button>
+        </form>
+      </template>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

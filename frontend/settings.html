@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Store settings · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="settings" data-roles="owner">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to sign in and load store data.</noscript>
+    <div id="page-status" class="wrap" role="status"><p class="loading">Checking your account…</p></div>
+    <main id="main" class="wrap page editor" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow rule">Store management</p>
+          <h1>Settings</h1>
+        </div>
+        <a class="btn btn-outline" id="frontend-export" download="eynk-frontend.zip" hidden>
+          <svg class="icon" aria-hidden="true"><use href="images/icons.svg#arrow-down"></use></svg>
+          Download frontend ZIP
+        </a>
+      </div>
+      <div id="setting-tabs" class="tabs mb-4" aria-label="Store settings">
+        <button data-tab="store" aria-pressed="true">Store details</button>
+        <button data-tab="zones">Delivery zones &amp; fees</button>
+        <button data-tab="mpesa">Deposit &amp; M-Pesa</button>
+        <button data-tab="email">Email setup</button>
+      </div>
+      <section data-panel="store">
+        <form method="post" id="settings-form" class="sheet stack">
+          <h2>Store details</h2>
+          <div class="form-grid">
+            <label>
+              Store name
+              <input name="storeName" class="form-control" required minlength="2" />
+            </label>
+            <label>
+              Location
+              <input name="location" class="form-control" />
+            </label>
+            <label>
+              Phone number
+              <input type="tel" name="phone" class="form-control" />
+            </label>
+            <label>
+              WhatsApp number
+              <input type="tel" name="whatsapp" class="form-control" />
+            </label>
+            <label>
+              Opening hours
+              <input name="openingHours" class="form-control" />
+            </label>
+            <label>
+              M-Pesa Till number
+              <input name="tillNumber" inputmode="numeric" class="form-control" />
+            </label>
+            <label>
+              Minimum order (KES)
+              <input name="minimumOrder" type="number" min="0" step="1" required class="form-control" />
+            </label>
+            <label>
+              Low-stock threshold
+              <input name="lowStockThreshold" type="number" min="0" step="1" required class="form-control" />
+            </label>
+            <label>
+              Free delivery above (KES)
+              <small>Optional</small>
+              <input name="freeDeliveryAbove" type="number" min="1" step="1" class="form-control" />
+              <span class="hint">Used when a zone has no threshold of its own.</span>
+            </label>
+          </div>
+          <div class="form-feedback" role="alert"></div>
+          <button class="btn btn-primary align-self-start">Save store settings</button>
+        </form>
+      </section>
+      <section data-panel="zones" hidden>
+        <form method="post" id="add-zone" class="sheet stack mb-4">
+          <h2>Add a delivery zone</h2>
+          <div class="form-grid">
+            <label>
+              Area name
+              <input name="name" class="form-control" required minlength="2" />
+            </label>
+            <label>
+              Fee (KES)
+              <input type="number" name="fee" min="0" class="form-control" required />
+            </label>
+            <label>
+              Free above (KES)
+              <small>Optional</small>
+              <input name="freeAbove" type="number" min="1" class="form-control" />
+            </label>
+            <label>
+              Delivery estimate
+              <input name="eta" class="form-control" placeholder="e.g. Same day" />
+            </label>
+          </div>
+          <div class="form-feedback" role="alert"></div>
+          <button class="btn btn-primary align-self-start">
+            <svg class="icon" aria-hidden="true"><use href="images/icons.svg#plus"></use></svg>
+            Add zone
+          </button>
+        </form>
+        <div class="two-col" id="zone-list"></div>
+        <template id="zone-editor">
+          <form method="post" class="sheet stack">
+            <h2></h2>
+            <div class="form-grid">
+              <label class="full">
+                Zone name
+                <input name="name" class="form-control" required minlength="2" />
+              </label>
+              <label>
+                Fee (KES)
+                <input type="number" name="fee" min="0" class="form-control" required />
+              </label>
+              <label>
+                Free above (KES)
+                <input type="number" name="freeAbove" min="1" class="form-control" placeholder="None" />
+              </label>
+              <label class="full">
+                Delivery estimate
+                <input name="eta" class="form-control" />
+              </label>
+            </div>
+            <div class="form-feedback" role="alert"></div>
+            <div class="spread">
+              <label class="check-row">
+                <input type="checkbox" name="active" />
+                Active
+              </label>
+              <button class="btn btn-outline">Save zone</button>
+            </div>
+          </form>
+        </template>
+      </section>
+      <section data-panel="mpesa" hidden class="stack">
+        <form method="post" id="deposit-form" class="sheet stack">
+          <h2>Deposit when ordering</h2>
+          <p class="muted">
+            This share of the total, including delivery, must be paid before an order can be confirmed. Set 0 to
+            allow full payment on delivery. Existing orders keep their original deposit.
+          </p>
+          <div class="actions align-items-end">
+            <label>
+              Deposit (%)
+              <input
+                id="st-deposit"
+                class="form-control"
+                name="depositPercent"
+                type="number"
+                min="0"
+                max="100"
+                required
+              />
+            </label>
+            <button class="btn btn-primary">Save deposit</button>
+          </div>
+          <div class="form-feedback" role="alert"></div>
+        </form>
+        <form method="post" id="mpesa-form" class="sheet stack">
+          <div class="spread">
+            <h2 class="mb-0">M-Pesa prompts</h2>
+            <span id="mpesa-state"></span>
+          </div>
+          <div id="mpesa-hint"></div>
+          <div class="form-grid">
+            <label>
+              Mode
+              <select name="mpesaEnv" id="st-env" class="form-select">
+                <option value="sandbox">Test (sandbox)</option>
+                <option value="production">Live (real money)</option>
+              </select>
+            </label>
+            <label>
+              M-Pesa account
+              <select id="st-type" class="form-select" name="mpesaType">
+                <option value="paybill">Paybill</option>
+                <option value="till">Till (Buy Goods)</option>
+              </select>
+            </label>
+            <label>
+              <span id="shortcode-label">Business short code</span>
+              <input name="mpesaShortCode" class="form-control" id="st-code" inputmode="numeric" />
+              <span id="shortcode-hint" class="hint"></span>
+            </label>
+            <div>
+              <label for="st-site">Public website address</label>
+              <input
+                name="mpesaCallbackUrl"
+                class="form-control"
+                type="url"
+                id="st-site"
+                placeholder="https://yourstore.co.ke"
+              />
+              <button type="button" class="text-link small mt-2" id="use-site">Use this site</button>
+            </div>
+            <label>
+              Consumer Key
+              <input id="st-key" name="mpesaConsumerKey" class="form-control" type="password" autocomplete="off" />
+            </label>
+            <label>
+              Consumer Secret
+              <input
+                id="st-secret"
+                name="mpesaConsumerSecret"
+                class="form-control"
+                type="password"
+                autocomplete="off"
+              />
+            </label>
+            <label>
+              Passkey
+              <input id="st-pass" name="mpesaPasskey" class="form-control" type="password" autocomplete="off" />
+            </label>
+          </div>
+          <div class="form-feedback" role="alert"></div>
+          <button class="btn btn-primary align-self-start">Save M-Pesa settings</button>
+          <details>
+            <summary>Where to get your keys</summary>
+            <p class="muted small mt-3">
+              Create an app with M-Pesa Express on
+              <a href="https://developer.safaricom.co.ke/" class="text-link" target="_blank" rel="noreferrer">
+                Safaricom Daraja
+              </a>
+              . Test the sandbox before applying for Go Live. Use your live account details only on the real store
+              over HTTPS, with demo access turned off.
+            </p>
+          </details>
+        </form>
+        <form method="post" id="test-prompt" class="sheet stack">
+          <h2>Send a KES 1 test prompt</h2>
+          <p class="small muted">
+            In live mode, approving this prompt transfers real money. It doesn’t count toward an order.
+          </p>
+          <div class="actions align-items-end">
+            <label>
+              M-Pesa phone number
+              <input type="tel" name="phone" class="form-control" required />
+            </label>
+            <button class="btn btn-outline">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#smartphone"></use></svg>
+              Send test
+            </button>
+          </div>
+          <div class="form-feedback" role="alert"></div>
+        </form>
+      </section>
+      <section data-panel="email" hidden>
+        <form method="post" id="email-check" class="sheet stack">
+          <h2>Email setup</h2>
+          <p class="muted">
+            Password reset links use the SMTP settings on your server. If email is unavailable, verify the
+            customer’s identity and issue a temporary password from Customers or Staff.
+          </p>
+          <label>
+            Send test email to
+            <small>Optional</small>
+            <input name="to" type="email" class="form-control" placeholder="you@example.com" />
+          </label>
+          <div class="actions">
+            <button class="btn btn-primary" value="check" formnovalidate>Check email setup</button>
+            <button class="btn btn-outline" value="send">
+              <svg class="icon" aria-hidden="true"><use href="images/icons.svg#mail"></use></svg>
+              Send test email
+            </button>
+          </div>
+          <div class="form-feedback" role="alert"></div>
+          <div id="check-results" class="stack-sm"></div>
+        </form>
+      </section>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>
