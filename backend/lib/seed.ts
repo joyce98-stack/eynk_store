@@ -59,7 +59,7 @@ export async function seedDemo() {
   const peopleIds = await db
     .insert(users)
     .values([
-      { name: "Wanjiku Kamau", email: "owner@eynk.co.ke", phone: "254722111222", passwordHash: pw(DEMO_ACCOUNTS[0].password), role: "owner" },
+      { name: "Joyce Heta", email: "owner@eynk.co.ke", phone: "254722111222", passwordHash: pw(DEMO_ACCOUNTS[0].password), role: "owner" },
       { name: "Brian Otieno", email: "staff@eynk.co.ke", phone: "254733222333", passwordHash: pw(DEMO_ACCOUNTS[1].password), role: "staff" },
       { name: "Kevin Mwangi", email: "rider@eynk.co.ke", phone: "254744333444", passwordHash: pw(DEMO_ACCOUNTS[2].password), role: "rider" },
       { name: "Musa Ali", email: "musa@eynk.co.ke", phone: "254755444555", passwordHash: pw(DEMO_ACCOUNTS[2].password), role: "rider" },
