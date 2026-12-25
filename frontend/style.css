@@ -1,25 +1,5 @@
 /* EYNK Store · shared styles for all documents in frontend/.
    Bootstrap 5 handles the baseline and utilities. This stylesheet is plain CSS. */
-@font-face {
-  font-family: DM Sans;
-  src: url('assets/dm-sans.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: Fraunces;
-  src: url('assets/fraunces-normal.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: Fraunces;
-  src: url('assets/fraunces-italic.woff2') format('woff2');
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: swap;
-}
 :root {
   --ink: #302018;
   --brown: #473127;
@@ -33,8 +13,8 @@
   --line-strong: #d5c8b8;
   --sage: #405b45;
   --shadow: 0 14px 46px -18px #30160732;
-  --serif: Fraunces, Georgia, serif;
-  --sans: 'DM Sans', Arial, sans-serif;
+  --serif: Georgia, 'Times New Roman', serif;
+  --sans: Arial, Helvetica, sans-serif;
   --bs-border-color: var(--line);
   --bs-body-font-family: var(--sans);
   --bs-body-color: var(--ink);
@@ -4215,79 +4195,6 @@ a.stat:hover {
   }
   .navbar-row {
     gap: 7px;
-  }
-  .hero h1 {
-    font-size: 48px;
-  }
-  .hero-intro {
-    font-size: 14.5px;
-    max-width: 310px;
-  }
-  .brand img {
-    width: 33px;
-  }
-  .brand > span {
-    font-size: 26px;
-  }
-  .brand {
-    gap: 5px;
-  }
-  .hero .eyebrow {
-    letter-spacing: 0.145em;
-  }
-  .department {
-    font-size: 12px;
-  }
-  .product-card .add-btn {
-    font-size: 0;
-    gap: 0;
-    padding: 9px;
-  }
-  .product-card .add-btn .icon {
-    width: 16px;
-    height: 16px;
-  }
-  .header-search {
-    padding: 0 14px;
-  }
-  .sheet {
-    padding: 16px;
-  }
-  .stock {
-    font-size: 11.5px;
-  }
-  .catalog-tools .form-select {
-    max-width: 176px;
-  }
-  .dialog .btn {
-    padding-inline: 12px;
-  }
-  .stepper :is(span, input) {
-    width: 31px;
-  }
-  .tabs {
-    gap: 3px;
-  }
-  .tabs button {
-    padding-inline: 11px;
-  }
-  .line-actions {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-}
-@media (max-width: 355px) {
-  .topbar {
-    font-size: 10px;
-  }
-  .topbar .icon {
-    display: none;
-  }
-  .navbar-row:has(.alerts-link) .nav-tools {
-    gap: 11px;
-  }
-  .department-grid {
-    grid-template-columns: 1fr 1fr;
   }
   .hero h1 {
     font-size: 44px;
