@@ -3,10 +3,12 @@ import {
   serial,
   int as integer,
   text,
+  varchar,
   boolean,
   timestamp,
   uniqueIndex,
   index,
+  bigint,
 } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable(
@@ -14,10 +16,10 @@ export const users = mysqlTable(
   {
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
-    email: text("email").notNull().unique(),
+    email: varchar("email", { length: 255 }).notNull().unique(),
     phone: text("phone").notNull().default(""),
     passwordHash: text("password_hash").notNull(),
-    role: text("role").notNull().default("customer"), // customer | owner | staff | rider
+    role: varchar("role", { length: 32 }).notNull().default("customer"), // customer | owner | staff | rider
     mustChangePassword: boolean("must_change_password").notNull().default(false),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
@@ -29,8 +31,8 @@ export const sessions = mysqlTable(
   "sessions",
   {
     id: serial("id").primaryKey(),
-    tokenHash: text("token_hash").notNull().unique(),
-    userId: integer("user_id")
+    tokenHash: varchar("token_hash", { length: 128 }).notNull().unique(),
+    userId: bigint("user_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
@@ -42,7 +44,7 @@ export const sessions = mysqlTable(
 export const categories = mysqlTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
+  slug: varchar("slug", { length: 191 }).notNull().unique(),
   description: text("description").notNull().default(""),
   note: text("note").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),
@@ -54,10 +56,10 @@ export const products = mysqlTable(
   "products",
   {
     id: serial("id").primaryKey(),
-    code: text("code").notNull().unique(),
+    code: varchar("code", { length: 64 }).notNull().unique(),
     name: text("name").notNull(),
-    slug: text("slug").notNull(),
-    categoryId: integer("category_id")
+    slug: varchar("slug", { length: 191 }).notNull(),
+    categoryId: bigint("category_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => categories.id),
     description: text("description").notNull().default(""),
@@ -66,7 +68,7 @@ export const products = mysqlTable(
     stock: integer("stock").notNull().default(0),
     visible: boolean("visible").notNull().default(true),
     featured: boolean("featured").notNull().default(false),
-    createdById: integer("created_by_id").references(() => users.id),
+    createdById: bigint("created_by_id", { mode: "number", unsigned: true }).references(() => users.id),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -80,7 +82,7 @@ export const productImages = mysqlTable(
   "product_images",
   {
     id: serial("id").primaryKey(),
-    productId: integer("product_id")
+    productId: bigint("product_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
     path: text("path").notNull(), // file path only, e.g. /media/products/cake-tins.jpg
@@ -94,7 +96,7 @@ export const priceHistory = mysqlTable(
   "price_history",
   {
     id: serial("id").primaryKey(),
-    productId: integer("product_id")
+    productId: bigint("product_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
     oldPrice: integer("old_price").notNull(),
@@ -102,7 +104,7 @@ export const priceHistory = mysqlTable(
     oldSalePrice: integer("old_sale_price"),
     newSalePrice: integer("new_sale_price"),
     note: text("note").notNull().default(""),
-    changedById: integer("changed_by_id").references(() => users.id),
+    changedById: bigint("changed_by_id", { mode: "number", unsigned: true }).references(() => users.id),
     changedByName: text("changed_by_name").notNull().default(""),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -147,21 +149,21 @@ export const orders = mysqlTable(
   "orders",
   {
     id: serial("id").primaryKey(),
-    orderNumber: text("order_number").notNull().unique(),
-    customerId: integer("customer_id")
+    orderNumber: varchar("order_number", { length: 64 }).notNull().unique(),
+    customerId: bigint("customer_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => users.id),
     customerName: text("customer_name").notNull(),
     customerPhone: text("customer_phone").notNull(),
     customerEmail: text("customer_email").notNull().default(""),
     deliveryAddress: text("delivery_address").notNull(),
-    zoneId: integer("zone_id").references(() => deliveryZones.id),
+    zoneId: bigint("zone_id", { mode: "number", unsigned: true }).references(() => deliveryZones.id),
     zoneName: text("zone_name").notNull(),
     landmark: text("landmark").notNull().default(""),
     preferredDate: text("preferred_date").notNull().default(""),
     preferredTime: text("preferred_time").notNull().default(""),
     notes: text("notes").notNull().default(""),
-    status: text("status").notNull().default("received"), // received | confirmed | packed | out_for_delivery | delivered | cancelled
+    status: varchar("status", { length: 32 }).notNull().default("received"), // received | confirmed | packed | out_for_delivery | delivered | cancelled
     paymentMethod: text("payment_method").notNull().default("cod"), // cod | till | mpesa
     paymentStatus: text("payment_status").notNull().default("unpaid"), // unpaid | pending | part_paid | deposit_paid | paid
     itemsSubtotal: integer("items_subtotal").notNull(),
@@ -169,7 +171,7 @@ export const orders = mysqlTable(
     total: integer("total").notNull(),
     depositAmount: integer("deposit_amount").notNull().default(0), // fixed when the order is placed
     amountPaid: integer("amount_paid").notNull().default(0), // always the sum of completed payments
-    riderId: integer("rider_id").references(() => users.id),
+    riderId: bigint("rider_id", { mode: "number", unsigned: true }).references(() => users.id),
     assignedAt: timestamp("assigned_at", { mode: "date" }),
     stockDeducted: boolean("stock_deducted").notNull().default(false),
     staffNotes: text("staff_notes").notNull().default(""),
@@ -187,10 +189,10 @@ export const orderItems = mysqlTable(
   "order_items",
   {
     id: serial("id").primaryKey(),
-    orderId: integer("order_id")
+    orderId: bigint("order_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
-    productId: integer("product_id").references(() => products.id),
+    productId: bigint("product_id", { mode: "number", unsigned: true }).references(() => products.id),
     productCode: text("product_code").notNull().default(""),
     productName: text("product_name").notNull(),
     imagePath: text("image_path").notNull().default(""),
@@ -206,7 +208,7 @@ export const orderEvents = mysqlTable(
   "order_events",
   {
     id: serial("id").primaryKey(),
-    orderId: integer("order_id")
+    orderId: bigint("order_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
     status: text("status").notNull(),
@@ -222,7 +224,7 @@ export const payments = mysqlTable(
   "payments",
   {
     id: serial("id").primaryKey(),
-    orderId: integer("order_id")
+    orderId: bigint("order_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
     method: text("method").notNull(), // mpesa | till | cash
@@ -234,7 +236,7 @@ export const payments = mysqlTable(
     checkoutRequestId: text("checkout_request_id").notNull().default(""),
     merchantRequestId: text("merchant_request_id").notNull().default(""),
     resultDesc: text("result_desc").notNull().default(""),
-    callbackTokenHash: text("callback_token_hash").notNull().default(""), // proves a callback came from Safaricom
+    callbackTokenHash: varchar("callback_token_hash", { length: 128 }).notNull().default(""), // proves a callback came from Safaricom
     lastCheckedAt: timestamp("last_checked_at", { mode: "date" }),
     confirmedByName: text("confirmed_by_name").notNull().default(""),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
@@ -247,7 +249,7 @@ export const notifications = mysqlTable(
   "notifications",
   {
     id: serial("id").primaryKey(),
-    userId: integer("user_id")
+    userId: bigint("user_id", { mode: "number", unsigned: true })
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
@@ -267,8 +269,8 @@ export const auditLogs = mysqlTable(
     actorId: integer("actor_id"),
     actorName: text("actor_name").notNull().default(""),
     action: text("action").notNull(),
-    entity: text("entity").notNull().default(""),
-    entityId: text("entity_id").notNull().default(""),
+    entity: varchar("entity", { length: 64 }).notNull().default(""),
+    entityId: varchar("entity_id", { length: 64 }).notNull().default(""),
     details: text("details").notNull().default(""),
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -277,10 +279,10 @@ export const auditLogs = mysqlTable(
 
 export const passwordResets = mysqlTable("password_resets", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id")
+  userId: bigint("user_id", { mode: "number", unsigned: true })
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-  tokenHash: text("token_hash").notNull().unique(),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull().unique(),
   expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
   usedAt: timestamp("used_at", { mode: "date" }),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
