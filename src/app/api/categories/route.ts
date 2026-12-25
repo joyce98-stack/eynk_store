@@ -53,8 +53,9 @@ export async function POST(req: Request) {
         sortOrder: body.sortOrder !== undefined ? toInt(body.sortOrder, 0) : (maxOrder[0]?.m || 0) + 1,
         active: true,
       })
-      .returning();
-    return Response.json({ ok: true, category: inserted[0] }, { status: 201 });
+      .$returningId();
+    const category = await db.select().from(categories).where(eq(categories.id, inserted[0].id)).limit(1);
+    return Response.json({ ok: true, category: category[0] }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }

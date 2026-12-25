@@ -41,9 +41,10 @@ export async function POST(req: Request) {
         eta: String(body.eta || "").trim(),
         active: body.active === undefined ? true : Boolean(body.active),
       })
-      .returning();
-    await logAudit({ actorId: user.id, actorName: user.name, action: "zone.created", entity: "delivery_zone", entityId: inserted[0].id, details: { name, fee, freeAbove } });
-    return Response.json({ ok: true, zone: inserted[0] }, { status: 201 });
+      .$returningId();
+    const insertedZone = await db.select().from(deliveryZones).where(eq(deliveryZones.id, inserted[0].id)).limit(1);
+    await logAudit({ actorId: user.id, actorName: user.name, action: "zone.created", entity: "delivery_zone", entityId: insertedZone[0].id, details: { name, fee, freeAbove } });
+    return Response.json({ ok: true, zone: insertedZone[0] }, { status: 201 });
   } catch (err) {
     return handleApiError(err);
   }

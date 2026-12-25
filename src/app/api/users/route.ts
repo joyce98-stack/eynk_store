@@ -86,7 +86,7 @@ export async function POST(req: Request) {
     if (exists.length) throw new ApiError(409, `An account with ${email} already exists.`);
 
     const temp = generateTempPassword();
-    const inserted = await db
+    const insertedId = await db
       .insert(users)
       .values({
         name,
@@ -97,7 +97,8 @@ export async function POST(req: Request) {
         mustChangePassword: true, // must choose their own password at first sign-in
         active: true,
       })
-      .returning();
+      .$returningId();
+    const inserted = await db.select().from(users).where(eq(users.id, insertedId[0].id)).limit(1);
 
     await logAudit({
       actorId: actor.id,

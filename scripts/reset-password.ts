@@ -11,13 +11,13 @@ async function main() {
   const { generateTempPassword, hashPassword } = await import("../backend/lib/auth");
   try {
     const temp = generateTempPassword();
+    const matched = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+    if (!matched[0]) throw new Error(`No account found for ${email}`);
     const rows = await db
       .update(users)
       .set({ passwordHash: hashPassword(temp), mustChangePassword: true })
-      .where(eq(users.email, email))
-      .returning({ id: users.id });
-    if (!rows[0]) throw new Error(`No account found for ${email}`);
-    await db.delete(sessions).where(eq(sessions.userId, rows[0].id));
+      .where(eq(users.id, matched[0].id));
+    await db.delete(sessions).where(eq(sessions.userId, matched[0].id));
     console.log(`Temporary password for ${email}: ${temp}\nThey must choose a new one at sign-in.`);
   } finally {
     await pool.end();

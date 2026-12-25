@@ -1,5 +1,5 @@
 import { DEMO_ACCOUNTS } from "./demo";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   categories,
@@ -42,8 +42,7 @@ export async function seedDemo() {
       lowStockThreshold: 5,
       currency: "KES",
     })
-    .onConflictDoUpdate({
-      target: storeSettings.id,
+    .onDuplicateKeyUpdate({
       set: {
         phone: "0712 345 678",
         whatsapp: "254712345678",
@@ -57,7 +56,7 @@ export async function seedDemo() {
     });
 
   const pw = (p: string) => hashPassword(p);
-  const people = await db
+  const peopleIds = await db
     .insert(users)
     .values([
       { name: "Wanjiku Kamau", email: "owner@eynk.co.ke", phone: "254722111222", passwordHash: pw(DEMO_ACCOUNTS[0].password), role: "owner" },
@@ -67,10 +66,11 @@ export async function seedDemo() {
       { name: "Amina Yusuf", email: "amina@example.com", phone: "254701234567", passwordHash: pw(DEMO_ACCOUNTS[3].password), role: "customer" },
       { name: "Grace Njeri", email: "grace@example.com", phone: "254711987654", passwordHash: pw(DEMO_ACCOUNTS[3].password), role: "customer" },
     ])
-    .returning();
+    .$returningId();
+  const people = await db.select().from(users).where(inArray(users.id, peopleIds.map((u) => u.id))).orderBy(users.id);
   const [owner, staff, rider, rider2, amina, grace] = people;
 
-  const cats = await db
+  const catIds = await db
     .insert(categories)
     .values([
       { name: "Kitchen electronics", slug: "kitchen-electronics", description: "Kettles, blenders, toasters, microwaves, mixers and scales.", note: "boil · blend · toast", sortOrder: 1 },
@@ -80,10 +80,11 @@ export async function seedDemo() {
       { name: "Storage & organisation", slug: "storage-and-organisation", description: "Jars and containers that keep dry goods fresh and in order.", note: "seal · stack · store", sortOrder: 5 },
       { name: "Bakeware", slug: "bakeware", description: "Tins, trays, mats and decorating tools.", note: "line · bake · cool", sortOrder: 6 },
     ])
-    .returning();
+    .$returningId();
+  const cats = await db.select().from(categories).where(inArray(categories.id, catIds.map((c) => c.id))).orderBy(categories.id);
   const [cElec, cCook, cKnife, cDine, cStore, cBake] = cats;
 
-  const zones = await db
+  const zoneIds = await db
     .insert(deliveryZones)
     .values([
       { name: "Store pickup — Ngong Road", fee: 0, freeAbove: null, eta: "Same day during opening hours", sortOrder: 0 },
@@ -93,7 +94,8 @@ export async function seedDemo() {
       { name: "Karen, Rongai & Ngong", fee: 400, freeAbove: 12000, eta: "Same or next day", sortOrder: 4 },
       { name: "Upcountry courier (Mombasa, Kisumu, Nakuru, Eldoret)", fee: 650, freeAbove: 25000, eta: "1–3 working days via courier", sortOrder: 5 },
     ])
-    .returning();
+    .$returningId();
+  const zones = await db.select().from(deliveryZones).where(inArray(deliveryZones.id, zoneIds.map((z) => z.id))).orderBy(deliveryZones.id);
 
   const prodDefs = [
     { code: "EYNK-0101", name: "1.7L Electric Kettle", categoryId: cElec.id, price: 3200, salePrice: null, stock: 24, featured: true, description: "Cordless electric kettle on a lift-off base, with a 1.7-litre capacity.", images: ["/media/products/electric-kettle.jpg"] },
@@ -119,13 +121,14 @@ export async function seedDemo() {
   const savedProducts = [];
   for (const p of prodDefs) {
     const { images, ...rest } = p;
-    const inserted = await db.insert(products).values({
+    const insertedIds = await db.insert(products).values({
       ...rest,
       slug: p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
       description: p.description,
       visible: true,
       createdById: owner.id,
-    }).returning();
+    }).$returningId();
+    const inserted = await db.select().from(products).where(eq(products.id, insertedIds[0].id)).limit(1);
     savedProducts.push(inserted[0]);
     await db.insert(productImages).values(images.map((path, i) => ({ productId: inserted[0].id, path, sortOrder: i, alt: p.name })));
     await db.insert(priceHistory).values({

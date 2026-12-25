@@ -21,10 +21,11 @@ export async function POST(req: Request) {
     if (existing.length) throw new ApiError(409, "An account with that email already exists. Please sign in instead.");
 
     // Public registration always creates a customer account — roles are granted only by the owner.
-    const inserted = await db
+    const insertedId = await db
       .insert(users)
       .values({ name, email, phone, passwordHash: hashPassword(password), role: "customer" })
-      .returning();
+      .$returningId();
+    const inserted = await db.select().from(users).where(eq(users.id, insertedId[0].id)).limit(1);
     const user = inserted[0];
     const { token } = await createSession(user.id);
     await logAudit({ actorId: user.id, actorName: user.name, action: "auth.register", entity: "user", entityId: user.id });

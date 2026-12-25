@@ -76,4 +76,4 @@ Copy `.env.example` to `.env` on your host. Never commit `.env` (`.gitignore` al
 - Use HTTPS everywhere in production (Safaricom callbacks and session cookies travel over HTTPS; set `secure` cookie flag at your reverse proxy or HTTPS terminator).
 - Use opaque tokens for non-browser clients: API clients can pass `Authorization: Token <token>` obtained from `POST /api/auth/login` (which returns `{ token, user }`), while browsers use the HttpOnly cookie automatically.
 - Rotate `.env` secrets immediately if ever committed to Git.
-- Run regular `pg_dump` backups of PostgreSQL and snapshots of `backend/media/`.
+- Run regular MySQL backups and snapshots of `backend/media/`.

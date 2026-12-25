@@ -53,7 +53,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const phone = body.phone !== undefined ? normalizePhone(String(body.phone), { required: false }) : target.phone;
     const active = body.active !== undefined ? Boolean(body.active) : target.active;
 
-    const updated = await db.update(users).set({ name, phone, active }).where(eq(users.id, target.id)).returning();
+    await db.update(users).set({ name, phone, active }).where(eq(users.id, target.id));
+    const updated = await db.select().from(users).where(eq(users.id, target.id)).limit(1);
     if (!active) await db.delete(sessions).where(eq(sessions.userId, target.id));
 
     await logAudit({

@@ -56,7 +56,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const featured = body.featured !== undefined ? Boolean(body.featured) : existing.featured;
     const slug = name !== existing.name ? await uniqueSlug(name) : existing.slug;
 
-    const updated = await db
+    await db
       .update(products)
       .set({
         name,
@@ -70,8 +70,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         featured,
         updatedAt: new Date(),
       })
-      .where(eq(products.id, pid))
-      .returning();
+      .where(eq(products.id, pid));
 
     if (nextPrice.price !== existing.price || nextPrice.salePrice !== existing.salePrice) {
       await db.insert(priceHistory).values({
@@ -128,7 +127,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     }
 
     const prod = await getProductDetail(pid, true);
-    return Response.json({ ok: true, product: prod || updated[0] });
+    return Response.json({ ok: true, product: prod || existing });
   } catch (err) {
     return handleApiError(err);
   }

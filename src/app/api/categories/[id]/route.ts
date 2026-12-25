@@ -17,7 +17,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const name = body.name !== undefined ? String(body.name).trim() : cat.name;
     if (name.length < 2) throw new ApiError(400, "Category name must be at least 2 characters.");
 
-    const updated = await db
+    await db
       .update(categories)
       .set({
         name,
@@ -27,8 +27,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         sortOrder: body.sortOrder !== undefined ? toInt(body.sortOrder, cat.sortOrder) : cat.sortOrder,
         active: body.active !== undefined ? Boolean(body.active) : cat.active,
       })
-      .where(eq(categories.id, cid))
-      .returning();
+      .where(eq(categories.id, cid));
+    const updated = await db.select().from(categories).where(eq(categories.id, cid)).limit(1);
 
     await logAudit({
       actorId: user.id,

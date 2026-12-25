@@ -5,13 +5,11 @@ import { storeSettings, type StoreSettings } from "@/db/schema";
 export async function getSettings(): Promise<StoreSettings> {
   const rows = await db.select().from(storeSettings).where(eq(storeSettings.id, 1)).limit(1);
   if (rows[0]) return rows[0];
-  const inserted = await db
+  await db
     .insert(storeSettings)
     // Only the explicit demo seed supplies example contact and payment details.
     .values({ id: 1, phone: "", whatsapp: "", tillNumber: "", location: "", openingHours: "" })
-    .onConflictDoNothing()
-    .returning();
-  if (inserted[0]) return inserted[0];
+    .onDuplicateKeyUpdate({ set: { id: 1 } });
   const again = await db.select().from(storeSettings).where(eq(storeSettings.id, 1)).limit(1);
   return again[0];
 }

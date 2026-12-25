@@ -68,17 +68,22 @@ before(async () => {
     MPESA_BASE_URL: daraja.url, MPESA_ENV: "sandbox", MPESA_TRANSACTION_TYPE: "CustomerPayBillOnline", MPESA_SHORT_CODE: "174379",
     MPESA_CONSUMER_KEY: "k", MPESA_CONSUMER_SECRET: "s", MPESA_PASSKEY: "p", MPESA_CALLBACK_URL: "https://shop.example",
   });
-  const [s] = await db.insert(storeSettings).values({ id: 1 }).onConflictDoUpdate({ target: storeSettings.id, set: { id: 1 } }).returning();
+  await db.insert(storeSettings).values({ id: 1 }).onDuplicateKeyUpdate({ set: { id: 1 } });
+  const [s] = await db.select().from(storeSettings).where(eq(storeSettings.id, 1)).limit(1);
   savedPercent = s.depositPercent;
   await db.update(storeSettings).set({ depositPercent: 50 });
   for (const [key, role] of [["owner", "owner"], ["staff", "staff"], ["alice", "customer"], ["bob", "customer"], ["rider", "rider"]]) {
-    const [u] = await db.insert(users).values({ name: key, email: `${key}_${RUN}@deposit.local`, role, passwordHash: hashPassword("Fixture@123") }).returning();
+    const [uId] = await db.insert(users).values({ name: key, email: `${key}_${RUN}@deposit.local`, role, passwordHash: hashPassword("Fixture@123") }).$returningId();
+    const [u] = await db.select().from(users).where(eq(users.id, uId.id)).limit(1);
     ids[key] = u.id;
     tokens[key] = (await createSession(u.id)).token;
   }
-  categoryId = (await db.insert(categories).values({ name: `D ${RUN}`, slug: `d-${RUN}` }).returning())[0].id;
-  zoneId = (await db.insert(deliveryZones).values({ name: `D ${RUN}`, fee: 250 }).returning())[0].id;
-  productId = (await db.insert(products).values({ code: `D-${RUN}`, name: "Deposit Kettle", slug: `d-${RUN}`, categoryId, price: 3001, stock: 500 }).returning())[0].id;
+  const [category] = await db.insert(categories).values({ name: `D ${RUN}`, slug: `d-${RUN}` }).$returningId();
+  categoryId = category.id;
+  const [zone] = await db.insert(deliveryZones).values({ name: `D ${RUN}`, fee: 250 }).$returningId();
+  zoneId = zone.id;
+  const [product] = await db.insert(products).values({ code: `D-${RUN}`, name: "Deposit Kettle", slug: `d-${RUN}`, categoryId, price: 3001, stock: 500 }).$returningId();
+  productId = product.id;
 });
 
 after(async () => {

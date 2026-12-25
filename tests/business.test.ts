@@ -83,10 +83,11 @@ let saleProdId = 0; // price 3000, sale 2500, stock 20
 let plainProdId = 0; // price 1200, stock 5
 
 async function makeUser(email: string, role: string, name: string) {
-  const [u] = await db
+  const [inserted] = await db
     .insert(users)
     .values({ email, name, role, phone: "254712345678", passwordHash: hashPassword("FixturePass@123") })
-    .returning();
+    .$returningId();
+  const [u] = await db.select().from(users).where(eq(users.id, inserted.id)).limit(1);
   const { token } = await createSession(u.id);
   return { user: u, token };
 }
@@ -119,20 +120,24 @@ before(async () => {
   riderBId = rb.user.id;
   riderBToken = rb.token;
 
-  const [cat] = await db.insert(categories).values({ name: `TEST Category ${RUN}`, slug: `test-cat-${RUN}`, sortOrder: 99 }).returning();
+  const [catId] = await db.insert(categories).values({ name: `TEST Category ${RUN}`, slug: `test-cat-${RUN}`, sortOrder: 99 }).$returningId();
+  const [cat] = await db.select().from(categories).where(eq(categories.id, catId.id)).limit(1);
   categoryId = cat.id;
 
-  const [zone] = await db.insert(deliveryZones).values({ name: `TEST Zone ${RUN}`, fee: 300, freeAbove: 5000, sortOrder: 99 }).returning();
+  const [zoneIdRow] = await db.insert(deliveryZones).values({ name: `TEST Zone ${RUN}`, fee: 300, freeAbove: 5000, sortOrder: 99 }).$returningId();
+  const [zone] = await db.select().from(deliveryZones).where(eq(deliveryZones.id, zoneIdRow.id)).limit(1);
   zoneId = zone.id;
 
-  const [p1] = await db.insert(products).values({
+  const [p1Id] = await db.insert(products).values({
     code: `TEST-S-${RUN}`, name: "Test Sale Mixer", slug: `test-sale-${RUN}`, categoryId, price: 3000, salePrice: 2500, stock: 20, visible: true,
-  }).returning();
+  }).$returningId();
+  const [p1] = await db.select().from(products).where(eq(products.id, p1Id.id)).limit(1);
   saleProdId = p1.id;
 
-  const [p2] = await db.insert(products).values({
+  const [p2Id] = await db.insert(products).values({
     code: `TEST-P-${RUN}`, name: "Test Rolling Pin", slug: `test-plain-${RUN}`, categoryId, price: 1200, salePrice: null, stock: 5, visible: true,
-  }).returning();
+  }).$returningId();
+  const [p2] = await db.select().from(products).where(eq(products.id, p2Id.id)).limit(1);
   plainProdId = p2.id;
 });
 

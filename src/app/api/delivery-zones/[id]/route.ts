@@ -27,7 +27,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         freeAbove = f;
       }
     }
-    const updated = await db
+    await db
       .update(deliveryZones)
       .set({
         name,
@@ -36,8 +36,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
         eta: body.eta !== undefined ? String(body.eta).trim() : zone.eta,
         active: body.active !== undefined ? Boolean(body.active) : zone.active,
       })
-      .where(eq(deliveryZones.id, zid))
-      .returning();
+      .where(eq(deliveryZones.id, zid));
+    const updated = await db.select().from(deliveryZones).where(eq(deliveryZones.id, zid)).limit(1);
     await logAudit({ actorId: user.id, actorName: user.name, action: "zone.updated", entity: "delivery_zone", entityId: zid, details: { name, fee, freeAbove, active: updated[0].active } });
     return Response.json({ ok: true, zone: updated[0] });
   } catch (err) {

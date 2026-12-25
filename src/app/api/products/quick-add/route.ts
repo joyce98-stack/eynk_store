@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     const name = nameRaw || `${catRows[0].name} find (${code})`;
     const slug = await uniqueSlug(nameRaw || `${slugify(catRows[0].name)}-${code.toLowerCase()}`);
 
-    const inserted = await db
+    const insertedId = await db
       .insert(products)
       .values({
         code,
@@ -49,7 +49,8 @@ export async function POST(req: Request) {
         featured: false,
         createdById: user.id,
       })
-      .returning();
+      .$returningId();
+    const inserted = await db.select().from(products).where(eq(products.id, insertedId[0].id)).limit(1);
     const prod = inserted[0];
 
     await db.insert(productImages).values({ productId: prod.id, path: imagePath, sortOrder: 0, alt: name });

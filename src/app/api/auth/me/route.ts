@@ -17,7 +17,8 @@ export async function PATCH(req: Request) {
     const name = String(body.name ?? user.name).trim();
     if (name.length < 2) throw new ApiError(400, "Name must be at least 2 characters.");
     const phone = body.phone !== undefined ? normalizePhone(String(body.phone), { required: false }) : user.phone;
-    const rows = await db.update(users).set({ name, phone }).where(eq(users.id, user.id)).returning();
+    await db.update(users).set({ name, phone }).where(eq(users.id, user.id));
+    const rows = await db.select().from(users).where(eq(users.id, user.id)).limit(1);
     return Response.json({ ok: true, user: toPublicUser(rows[0]) });
   } catch (err) {
     return handleApiError(err);

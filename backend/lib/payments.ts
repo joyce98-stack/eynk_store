@@ -34,11 +34,11 @@ export async function recalcOrder(tx: DbOrTx, order: Order): Promise<Order> {
     .where(eq(payments.orderId, order.id));
   const amountPaid = rows.filter((r) => r.status === "completed").reduce((s, r) => s + r.amount, 0);
   const paymentStatus = paymentStatusFor(order, amountPaid, rows.some((r) => r.status === "pending"));
-  const updated = await tx
+  await tx
     .update(orders)
     .set({ amountPaid, paymentStatus, updatedAt: new Date() })
-    .where(eq(orders.id, order.id))
-    .returning();
+    .where(eq(orders.id, order.id));
+  const updated = await tx.select().from(orders).where(eq(orders.id, order.id)).limit(1);
   return updated[0];
 }
 
@@ -199,10 +199,11 @@ export async function requestPrompt(orderId: number, phoneInput: string, actorNa
         callbackTokenHash: hashToken(token),
         resultDesc: "Waiting for the customer to enter their M-Pesa PIN",
       })
-      .returning();
+      .$returningId();
+    const inserted = await tx.select().from(payments).where(eq(payments.id, row[0].id)).limit(1);
     await tx.update(orders).set({ paymentMethod: "mpesa" }).where(eq(orders.id, orderId));
     await recalcOrder(tx, order);
-    return { payment: row[0], order };
+    return { payment: inserted[0], order };
   });
 
   const { payment, order } = started;
@@ -289,9 +290,8 @@ export async function failPrompt(paymentId: number, reason: string, tellCustomer
     const changed = await tx
       .update(payments)
       .set({ status: "failed", resultDesc: reason, updatedAt: new Date() })
-      .where(and(eq(payments.id, paymentId), eq(payments.status, "pending")))
-      .returning({ id: payments.id });
-    if (!changed.length) return;
+      .where(and(eq(payments.id, paymentId), eq(payments.status, "pending")));
+    if (changed[0].affectedRows === 0) return;
     const after = await recalcOrder(tx, order);
     if (tellCustomer && after.status !== "cancelled") {
       await notify(
@@ -320,9 +320,10 @@ async function checkPrompt(paymentId: number) {
         eq(payments.method, "mpesa"),
         or(isNull(payments.lastCheckedAt), lt(payments.lastCheckedAt, new Date(Date.now() - 10_000)))
       )
-    )
-    .returning();
-  const payment = claimed[0];
+    );
+  if (claimed[0].affectedRows === 0) return;
+  const claimedRows = await db.select().from(payments).where(eq(payments.id, paymentId)).limit(1);
+  const payment = claimedRows[0];
   if (!payment) return;
   const age = Date.now() - payment.createdAt.getTime();
   if (payment.checkoutRequestId) {

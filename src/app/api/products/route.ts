@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     const code = await nextProductCode();
     const imagePaths = cleanImagePaths(body.images);
 
-    const inserted = await db
+    const insertedId = await db
       .insert(products)
       .values({
         code,
@@ -81,7 +81,8 @@ export async function POST(req: Request) {
         featured,
         createdById: user.id,
       })
-      .returning();
+      .$returningId();
+    const inserted = await db.select().from(products).where(eq(products.id, insertedId[0].id)).limit(1);
     const prod = inserted[0];
 
     if (imagePaths.length) {

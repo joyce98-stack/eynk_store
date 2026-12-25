@@ -1,5 +1,5 @@
 import {
-  mysqlTable as pgTable,
+  mysqlTable,
   serial,
   int as integer,
   text,
@@ -9,7 +9,7 @@ import {
   index,
 } from "drizzle-orm/mysql-core";
 
-export const users = pgTable(
+export const users = mysqlTable(
   "users",
   {
     id: serial("id").primaryKey(),
@@ -20,12 +20,12 @@ export const users = pgTable(
     role: text("role").notNull().default("customer"), // customer | owner | staff | rider
     mustChangePassword: boolean("must_change_password").notNull().default(false),
     active: boolean("active").notNull().default(true),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("users_role_idx").on(t.role)]
 );
 
-export const sessions = pgTable(
+export const sessions = mysqlTable(
   "sessions",
   {
     id: serial("id").primaryKey(),
@@ -33,13 +33,13 @@ export const sessions = pgTable(
     userId: integer("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
   },
   (t) => [index("sessions_user_idx").on(t.userId)]
 );
 
-export const categories = pgTable("categories", {
+export const categories = mysqlTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
@@ -47,10 +47,10 @@ export const categories = pgTable("categories", {
   note: text("note").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),
   active: boolean("active").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 
-export const products = pgTable(
+export const products = mysqlTable(
   "products",
   {
     id: serial("id").primaryKey(),
@@ -67,8 +67,8 @@ export const products = pgTable(
     visible: boolean("visible").notNull().default(true),
     featured: boolean("featured").notNull().default(false),
     createdById: integer("created_by_id").references(() => users.id),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("products_slug_idx").on(t.slug),
@@ -76,7 +76,7 @@ export const products = pgTable(
   ]
 );
 
-export const productImages = pgTable(
+export const productImages = mysqlTable(
   "product_images",
   {
     id: serial("id").primaryKey(),
@@ -90,7 +90,7 @@ export const productImages = pgTable(
   (t) => [index("product_images_product_idx").on(t.productId)]
 );
 
-export const priceHistory = pgTable(
+export const priceHistory = mysqlTable(
   "price_history",
   {
     id: serial("id").primaryKey(),
@@ -104,12 +104,12 @@ export const priceHistory = pgTable(
     note: text("note").notNull().default(""),
     changedById: integer("changed_by_id").references(() => users.id),
     changedByName: text("changed_by_name").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("price_history_product_idx").on(t.productId)]
 );
 
-export const deliveryZones = pgTable("delivery_zones", {
+export const deliveryZones = mysqlTable("delivery_zones", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   fee: integer("fee").notNull().default(0),
@@ -117,10 +117,10 @@ export const deliveryZones = pgTable("delivery_zones", {
   eta: text("eta").notNull().default(""),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 
-export const storeSettings = pgTable("store_settings", {
+export const storeSettings = mysqlTable("store_settings", {
   id: integer("id").primaryKey().default(1),
   storeName: text("store_name").notNull().default("EYNK Store"),
   phone: text("phone").notNull().default("0712 345 678"),
@@ -140,10 +140,10 @@ export const storeSettings = pgTable("store_settings", {
   mpesaConsumerSecret: text("mpesa_consumer_secret").notNull().default(""),
   mpesaPasskey: text("mpesa_passkey").notNull().default(""),
   mpesaCallbackUrl: text("mpesa_callback_url").notNull().default(""),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
 });
 
-export const orders = pgTable(
+export const orders = mysqlTable(
   "orders",
   {
     id: serial("id").primaryKey(),
@@ -170,11 +170,11 @@ export const orders = pgTable(
     depositAmount: integer("deposit_amount").notNull().default(0), // fixed when the order is placed
     amountPaid: integer("amount_paid").notNull().default(0), // always the sum of completed payments
     riderId: integer("rider_id").references(() => users.id),
-    assignedAt: timestamp("assigned_at", { withTimezone: true }),
+    assignedAt: timestamp("assigned_at", { mode: "date" }),
     stockDeducted: boolean("stock_deducted").notNull().default(false),
     staffNotes: text("staff_notes").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [
     index("orders_customer_idx").on(t.customerId),
@@ -183,7 +183,7 @@ export const orders = pgTable(
   ]
 );
 
-export const orderItems = pgTable(
+export const orderItems = mysqlTable(
   "order_items",
   {
     id: serial("id").primaryKey(),
@@ -202,7 +202,7 @@ export const orderItems = pgTable(
   (t) => [index("order_items_order_idx").on(t.orderId)]
 );
 
-export const orderEvents = pgTable(
+export const orderEvents = mysqlTable(
   "order_events",
   {
     id: serial("id").primaryKey(),
@@ -213,12 +213,12 @@ export const orderEvents = pgTable(
     note: text("note").notNull().default(""),
     actorId: integer("actor_id"),
     actorName: text("actor_name").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("order_events_order_idx").on(t.orderId)]
 );
 
-export const payments = pgTable(
+export const payments = mysqlTable(
   "payments",
   {
     id: serial("id").primaryKey(),
@@ -235,15 +235,15 @@ export const payments = pgTable(
     merchantRequestId: text("merchant_request_id").notNull().default(""),
     resultDesc: text("result_desc").notNull().default(""),
     callbackTokenHash: text("callback_token_hash").notNull().default(""), // proves a callback came from Safaricom
-    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    lastCheckedAt: timestamp("last_checked_at", { mode: "date" }),
     confirmedByName: text("confirmed_by_name").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("payments_order_idx").on(t.orderId), index("payments_callback_idx").on(t.callbackTokenHash)]
 );
 
-export const notifications = pgTable(
+export const notifications = mysqlTable(
   "notifications",
   {
     id: serial("id").primaryKey(),
@@ -254,13 +254,13 @@ export const notifications = pgTable(
     body: text("body").notNull().default(""),
     type: text("type").notNull().default("info"),
     orderId: integer("order_id"),
-    readAt: timestamp("read_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("notifications_user_idx").on(t.userId)]
 );
 
-export const auditLogs = pgTable(
+export const auditLogs = mysqlTable(
   "audit_logs",
   {
     id: serial("id").primaryKey(),
@@ -270,20 +270,20 @@ export const auditLogs = pgTable(
     entity: text("entity").notNull().default(""),
     entityId: text("entity_id").notNull().default(""),
     details: text("details").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   },
   (t) => [index("audit_logs_entity_idx").on(t.entity, t.entityId)]
 );
 
-export const passwordResets = pgTable("password_resets", {
+export const passwordResets = mysqlTable("password_resets", {
   id: serial("id").primaryKey(),
   userId: integer("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   tokenHash: text("token_hash").notNull().unique(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  usedAt: timestamp("used_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+  usedAt: timestamp("used_at", { mode: "date" }),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 
 export type User = typeof users.$inferSelect;

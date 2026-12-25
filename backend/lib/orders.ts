@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { alias } from "drizzle-orm/mysql-core";
 import { db } from "@/db";
 import {
   categories,
@@ -320,8 +320,9 @@ export async function placeOrder(params: {
         depositAmount,
         stockDeducted: false,
       })
-      .returning();
-    const order = inserted[0];
+      .$returningId();
+    const createdOrder = await tx.select().from(orders).where(eq(orders.id, inserted[0].id)).limit(1);
+    const order = createdOrder[0];
 
     for (const l of snap.lines) {
       await tx.insert(orderItems).values({
@@ -509,7 +510,7 @@ export async function changeOrderStatus(params: {
       }
     }
 
-    const updated = await tx
+    await tx
       .update(orders)
       .set({
         status: nextStatus,
@@ -517,8 +518,8 @@ export async function changeOrderStatus(params: {
         staffNotes: note && isStaff ? (order.staffNotes ? `${order.staffNotes}\n${note}` : note) : order.staffNotes,
         updatedAt: new Date(),
       })
-      .where(eq(orders.id, order.id))
-      .returning();
+      .where(eq(orders.id, order.id));
+    const updated = await tx.select().from(orders).where(eq(orders.id, order.id)).limit(1);
 
     await tx.insert(orderEvents).values({
       orderId: order.id,
