@@ -568,6 +568,30 @@ function cacheProducts(items) {
   items.forEach((p) => productsById.set(p.id, p));
   return items;
 }
+function normalizeProduct(product) {
+  const category = state.categories.find((item) => String(item.id) === String(product.categoryId));
+  const stock = Number(product.stock || 0);
+  const images = product.photos?.length
+    ? product.photos
+    : product.images?.length
+      ? product.images
+      : product.image
+        ? [product.image]
+        : [];
+  return {
+    ...product,
+    images,
+    image: product.image || images[0] || '',
+    code: product.code || product.serial || String(product.id),
+    categoryName: product.categoryName || product.category || category?.name || 'Kitchenware',
+    categorySlug: product.categorySlug || category?.slug || '',
+    unitPrice: product.unitPrice ?? product.effectivePrice ?? product.salePrice ?? product.price,
+    onSale: product.onSale ?? Boolean(product.salePrice && product.salePrice < product.price),
+    inStock: product.inStock ?? stock > 0,
+    lowStock: product.lowStock ?? (stock > 0 && stock < 8),
+    availableStock: product.availableStock ?? stock,
+  };
+}
 async function catalogue(query = {}) {
   const qs = new URLSearchParams(query);
   qs.set('limit', '500');
@@ -577,20 +601,7 @@ async function catalogue(query = {}) {
     qs.set('offset', result.length);
     const response = await api(`products?${qs}`);
     const products = Array.isArray(response) ? response : response.products;
-    result = result.concat(products.map((product) => {
-      const category = state.categories.find((item) => String(item.id) === String(product.categoryId));
-      const stock = Number(product.stock || 0);
-      return {
-        ...product,
-        categoryName: product.categoryName || product.category || category?.name || 'Kitchenware',
-        categorySlug: product.categorySlug || category?.slug || '',
-        unitPrice: product.unitPrice ?? product.effectivePrice ?? product.salePrice ?? product.price,
-        onSale: product.onSale ?? Boolean(product.salePrice && product.salePrice < product.price),
-        inStock: product.inStock ?? stock > 0,
-        lowStock: product.lowStock ?? (stock > 0 && stock < 8),
-        availableStock: product.availableStock ?? stock,
-      };
-    }));
+    result = result.concat(products.map(normalizeProduct));
     more = products.length === 500;
   } while (more);
   state.categories.forEach((category) => {
@@ -867,7 +878,8 @@ async function initProduct() {
   const area = byId('product-detail');
   let p;
   try {
-    p = (await api(`products/${itemId()}`)).product;
+    const response = await api(`products/${itemId()}`);
+    p = normalizeProduct(response.product || response);
   } catch (error) {
     area.innerHTML = empty('Item unavailable', error.message, 'shop.html', 'Back to shop');
     return;
@@ -2658,4 +2670,17 @@ async function initRider() {
   if (focus) byId(`parcel-${focus}`)?.scrollIntoView({ block: 'center' });
 }
 
-if (PAGE === 'index') startHomePage();
+if (PAGE === 'index' || PAGE === 'product') {
+  renderHeader();
+  renderFooter();
+  Promise.all([api('categories'), api('settings/public')])
+    .then(async ([categoryResponse, settings]) => {
+      state.categories = Array.isArray(categoryResponse) ? categoryResponse : categoryResponse.categories;
+      state.settings = settings;
+      renderHeader();
+      renderFooter();
+      if (PAGE === 'index') await initHome();
+      else await initProduct();
+    })
+    .catch(report);
+}

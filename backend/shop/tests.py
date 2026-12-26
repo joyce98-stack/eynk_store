@@ -49,6 +49,20 @@ class StoreApiTests(APITestCase):
         self.assertTrue(result['image'].startswith('/uploads/products/'))
         self.assertEqual(result['photos'], [result['image']])
 
+    def test_product_detail_by_id_returns_all_uploaded_photos(self):
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), 'red').save(image_buffer, format='PNG')
+        image_bytes = image_buffer.getvalue()
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            for sort_order in (0, 1):
+                photo = SimpleUploadedFile(f'whisk-{sort_order}.png', image_bytes, content_type='image/png')
+                ProductImage.objects.create(product=self.product, image=photo, sort_order=sort_order)
+            response = self.client.get(f'/api/products/{self.product.id}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data['photos']), 2)
+        self.assertTrue(all(path.startswith('/uploads/products/') for path in response.data['photos']))
+
     def test_register_and_login_issue_drf_token(self):
         response = self.client.post('/api/accounts/register/', {
             'name': 'New Baker', 'email': 'new@example.com', 'phone': '0700000000', 'password': 'A-good-password-24',

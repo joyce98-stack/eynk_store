@@ -293,7 +293,8 @@ def product_list(request):
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def product_detail(request, slug):
-    product = Product.objects.filter(slug=slug, is_active=True).prefetch_related('photos').first()
+    products = Product.objects.filter(is_active=True).prefetch_related('photos')
+    product = products.filter(pk=slug).first() if slug.isdigit() else products.filter(slug=slug).first()
     return Response(product_data(product)) if product else fail('Product not found.', 404)
 
 
