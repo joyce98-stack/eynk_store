@@ -52,7 +52,7 @@ class Customer(models.Model):
 
 
 class UserProfile(models.Model):
-    ROLE_CHOICES = [('owner', 'Owner'), ('staff', 'Staff'), ('rider', 'Rider')]
+    ROLE_CHOICES = [('owner', 'Owner'), ('manager', 'Manager'), ('staff', 'Staff'), ('rider', 'Rider')]
     user = models.OneToOneField(settings.AUTH_USER_MODEL, related_name='store_profile', on_delete=models.CASCADE)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='staff')
     phone = models.CharField(max_length=40, blank=True)

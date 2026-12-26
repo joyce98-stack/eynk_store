@@ -115,8 +115,19 @@ class StoreApiTests(APITestCase):
         response = self.client.get('/api/staff/orders/')
         self.assertEqual(response.status_code, 403)
 
-    def test_price_update_is_audited(self):
+    def test_manager_has_staff_access_but_not_owner_access(self):
+        manager = User.objects.create_user(username='manager@example.com', email='manager@example.com', password='A-good-password-23')
+        UserProfile.objects.create(user=manager, role='manager')
+        token = Token.objects.create(user=manager)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+
+        self.assertEqual(self.client.get('/api/staff/zones/').status_code, 200)
+        self.assertEqual(self.client.post('/api/staff/zones/', {'name': 'New zone', 'fee': 500}, format='json').status_code, 403)
+
+    def test_staff_cannot_update_product_price(self):
         self.client.credentials(HTTP_AUTHORIZATION=f'Token {self.staff_token.key}')
         response = self.client.patch(f'/api/staff/products/{self.product.id}/', {'price': 1500}, format='json')
-        self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(PriceHistory.objects.get(product=self.product).new_price, 1500)
+        self.assertEqual(response.status_code, 403, response.data)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.price, 1200)
+        self.assertFalse(PriceHistory.objects.filter(product=self.product).exists())

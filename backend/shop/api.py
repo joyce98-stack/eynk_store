@@ -47,7 +47,8 @@ def role(user):
 
 
 def allowed(user, *roles):
-    return role(user) in roles
+    current_role = role(user)
+    return current_role in roles or (current_role == 'manager' and 'staff' in roles)
 
 
 def product_data(product):
@@ -347,6 +348,8 @@ def staff_product_detail(request, product_id):
         audit(request, 'product_hidden', 'product', product.id)
         return Response({'ok': True})
     data = request.data
+    if role(request.user) != 'owner' and ('price' in data or 'salePrice' in data):
+        return fail('Only the owner can change product prices.', 403)
     old_price, old_sale = product.price, product.sale_price
     for field in ('name', 'category', 'description', 'serial'):
         if field in data:
@@ -506,7 +509,7 @@ def customer_orders(request):
                                          unit_price=unit_price, product_name=product.name)
             OrderEvent.objects.create(order=order, status='Received', note='Order submitted by customer.')
             Payment.objects.create(order=order, method=payment_method, amount=order.total)
-            for staff_user in User.objects.filter(store_profile__role__in=['owner', 'staff'], store_profile__active=True):
+            for staff_user in User.objects.filter(store_profile__role__in=['owner', 'manager', 'staff'], store_profile__active=True):
                 Notification.objects.create(user=staff_user, title=f'New order: {order.id}',
                                             message=f'{name} placed an order for KES {order.total}.', order=order)
             return Response(order_data(order, True), status=201)
@@ -669,8 +672,8 @@ def create_staff_user(request):
     email = str(request.data.get('email', '')).strip().lower()
     password = str(request.data.get('temporaryPassword', ''))
     role_name = request.data.get('role')
-    if role_name not in ('staff', 'rider') or not email or len(password) < 8:
-        return fail('Enter a valid email, staff or rider role, and temporary password.')
+    if role_name not in ('manager', 'staff', 'rider') or not email or len(password) < 8:
+        return fail('Enter a valid email, manager, staff or rider role, and temporary password.')
     if User.objects.filter(email__iexact=email).exists():
         return fail('An account with that email already exists.', 409)
     user = User.objects.create_user(username=email, email=email, password=password)

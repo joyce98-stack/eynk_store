@@ -24,15 +24,17 @@ const dataOf = (form) => Object.fromEntries(new FormData(form));
 const field = (form, name) => form.elements.namedItem(name);
 const ROLE_HOME = {
   owner: 'dashboard.html',
+  manager: 'dashboard.html',
   staff: 'dashboard.html',
   customer: 'index.html',
+  client: 'index.html',
   rider: 'my-deliveries.html',
 };
 const CART_KEY = 'eynk_cart_v1';
 const state = { user: null, settings: null, readiness: null, categories: [], unread: 0 };
-const isTeam = () => ['owner', 'staff'].includes(state.user?.role);
+const isTeam = () => ['owner', 'manager', 'staff'].includes(state.user?.role);
 const isOwner = () => state.user?.role === 'owner';
-const isCustomer = () => !state.user || state.user.role === 'customer';
+const isCustomer = () => !state.user || ['customer', 'client'].includes(state.user.role);
 const roleHome = () => ROLE_HOME[state.user?.role] || 'index.html';
 const dateText = (value, withTime = true) =>
   value
