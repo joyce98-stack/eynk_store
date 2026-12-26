@@ -85,13 +85,13 @@ Skip the seed if your database already contains store data. This HTML conversion
 
 In VS Code choose **Terminal → Run Task → EYNK: Start both servers**. Alternatively open two PowerShell terminals at the project root:
 
-**Terminal 1 — API and media**
+#### Terminal 1 — API and media
 
 ```powershell
 npm run dev -- --port 8000
 ```
 
-**Terminal 2 — frontend only**
+#### Terminal 2 — frontend only
 
 ```powershell
 cd frontend
@@ -107,6 +107,7 @@ Visit [http://localhost:5500/index.html](http://localhost:5500/index.html). Save
 ## Editing pages
 
 The [frontend editing guide](docs/FRONTEND.md) maps screens to filenames. In the seeded preview, sign in as **Owner → Settings → Download frontend ZIP** for a copy of only the public files, the guide and the VS Code workspace. The Next server serves the archive at `/eynk-frontend.zip`. Regenerate it after editing with `python scripts/export-frontend.py` if you want to share an updated copy. Editing and running pages never requires this export step.
+
 - Layout, labels, forms, headings, buttons and page-specific templates are in that page’s `.html` file. Internal links use relative `.html` paths. Follow a product or order link to supply the required `?id=…`.
 - `app.js` has a `pages` map near the end. Search for the corresponding initializer, e.g. `initCheckout` or `initDashboard`. The same file builds the shared navigation, calls the API, renders records, handles cart storage and displays errors. Changing a shared element once updates all pages.
 - `style.css` has named sections for navigation, storefront, orders, admin, responsive layouts and printing. Do not edit the third-party Bootstrap file to change EYNK styles.
@@ -118,7 +119,7 @@ The [frontend editing guide](docs/FRONTEND.md) maps screens to filenames. In the
 On the seeded database, `sign-in.html` offers demo buttons when permitted. **Do not deploy the demo database or passwords.** Set `SHOW_DEMO_ACCOUNTS=false` and use real store details and Till numbers for production.
 
 | Demo role | Email | Demo password | Landing page |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Owner | `owner@eynk.co.ke` | `Owner@123` | `dashboard.html` |
 | Staff | `staff@eynk.co.ke` | `Staff@123` | `dashboard.html` |
 | Rider | `rider@eynk.co.ke` | `Rider@123` | `my-deliveries.html` |
