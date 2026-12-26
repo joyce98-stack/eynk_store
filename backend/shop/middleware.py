@@ -17,6 +17,7 @@ class CorsMiddleware:
         is_local_dev_origin = settings.DEBUG and bool(re.fullmatch(r'https?://(?:localhost|127\.0\.0\.1):\d+', origin))
         if origin in allowed or is_local_dev_origin:
             response['Access-Control-Allow-Origin'] = origin
+            response['Access-Control-Allow-Credentials'] = 'true'
             response['Vary'] = 'Origin'
         response['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, DELETE, OPTIONS'
         response['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Admin-Key'

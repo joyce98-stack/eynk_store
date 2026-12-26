@@ -66,7 +66,10 @@ async function api(endpoint, { method = 'GET', body, signal } = {}) {
   }
   let response;
   try {
-    response = await fetch(`${SERVER}/api/${endpoint}`, options);
+    const queryIndex = endpoint.indexOf('?');
+    const path = queryIndex < 0 ? endpoint : endpoint.slice(0, queryIndex);
+    const query = queryIndex < 0 ? '' : endpoint.slice(queryIndex);
+    response = await fetch(`${SERVER}/api/${path.replace(/\/$/, '')}/${query}`, options);
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     throw new Error(
@@ -264,10 +267,16 @@ function missingPhoto(alt) {
 }
 function photo(path, alt, eager = false) {
   if (!path) return missingPhoto(alt);
-  const isLocalImage = /^\/(?:uploads|media|images)\//.test(path);
+  const isBackendImage = /^\/(?:uploads|media)\//.test(path);
+  const isLocalImage = isBackendImage || /^\/images\//.test(path);
   const isRemoteImage = /^https?:\/\//i.test(path);
-  if (!isLocalImage && !isRemoteImage) return missingPhoto(alt);
-  const src = isLocalImage ? SERVER + path : path;
+  const isUnsplashId = /^photo-[a-zA-Z0-9-]+$/.test(path);
+  if (!isLocalImage && !isRemoteImage && !isUnsplashId) return missingPhoto(alt);
+  const src = isBackendImage
+    ? SERVER + path
+    : isUnsplashId
+      ? `https://images.unsplash.com/${path}?auto=format&fit=crop&w=800&q=80`
+      : path;
   return `<img src="${esc(src)}" alt="${esc(alt)}" loading="${eager ? 'eager' : 'lazy'}" data-store-photo>`;
 }
 document.addEventListener(
@@ -566,10 +575,27 @@ async function catalogue(query = {}) {
   let more;
   do {
     qs.set('offset', result.length);
-    const { products } = await api(`products?${qs}`);
-    result = result.concat(products);
+    const response = await api(`products?${qs}`);
+    const products = Array.isArray(response) ? response : response.products;
+    result = result.concat(products.map((product) => {
+      const category = state.categories.find((item) => String(item.id) === String(product.categoryId));
+      const stock = Number(product.stock || 0);
+      return {
+        ...product,
+        categoryName: product.categoryName || product.category || category?.name || 'Kitchenware',
+        categorySlug: product.categorySlug || category?.slug || '',
+        unitPrice: product.unitPrice ?? product.effectivePrice ?? product.salePrice ?? product.price,
+        onSale: product.onSale ?? Boolean(product.salePrice && product.salePrice < product.price),
+        inStock: product.inStock ?? stock > 0,
+        lowStock: product.lowStock ?? (stock > 0 && stock < 8),
+        availableStock: product.availableStock ?? stock,
+      };
+    }));
     more = products.length === 500;
   } while (more);
+  state.categories.forEach((category) => {
+    category.productCount = result.filter((product) => String(product.categoryId) === String(category.id)).length;
+  });
   return cacheProducts(result);
 }
 function priceMarkup(p) {
@@ -656,8 +682,8 @@ function deliveryFees(zones) {
       : '<p>There are no delivery areas available yet.</p>');
 }
 async function initHome() {
-  api('delivery-zones')
-    .then(({ zones }) => deliveryFees(zones))
+  api('zones')
+    .then((response) => deliveryFees(Array.isArray(response) ? response : response.zones))
     .catch((error) => report(error, byId('delivery-zones')));
   const products = await catalogue();
   renderDepartments(products);
@@ -692,6 +718,22 @@ async function initHome() {
   collection('featured');
   if (['#delivery', '#categories', '#featured'].includes(location.hash)) $(location.hash).scrollIntoView();
 }
+
+async function startHomePage() {
+  renderHeader();
+  renderFooter();
+  try {
+    const [categories, settings] = await Promise.all([api('categories'), api('settings/public')]);
+    state.categories = Array.isArray(categories) ? categories : categories.categories;
+    state.settings = settings;
+    renderHeader();
+    renderFooter();
+    await initHome();
+  } catch (error) {
+    report(error);
+  }
+}
+
 function initShop() {
   const form = byId('filters');
   const list = byId('shop-products');
@@ -2615,3 +2657,5 @@ async function initRider() {
   render();
   if (focus) byId(`parcel-${focus}`)?.scrollIntoView({ block: 'center' });
 }
+
+if (PAGE === 'index') startHomePage();
