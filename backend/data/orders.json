@@ -1,0 +1,6 @@
+[
+  { "id": "EYB-2841", "name": "Miriam Wanjiku", "date": "Today, 9:42 am", "items": "Stand Mixer × 1, Piping Set × 2", "total": 28200, "status": "Preparing", "location": "Kilimani, Nairobi" },
+  { "id": "EYB-2838", "name": "Peter Otieno", "date": "Today, 8:15 am", "items": "Ceramic Bowls × 1", "total": 3200, "status": "In transit", "location": "Westlands, Nairobi" },
+  { "id": "EYB-2835", "name": "Aisha Hassan", "date": "Yesterday", "items": "Tart Tins × 2, Spatula Trio × 1", "total": 3850, "status": "Delivered", "location": "Nyali, Mombasa" },
+  { "id": "EYB-2829", "name": "Daniel Kamau", "date": "Yesterday", "items": "Digital Scale × 1", "total": 2900, "status": "Preparing", "location": "Nakuru Town" }
+]

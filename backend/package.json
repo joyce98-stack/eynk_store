@@ -1,0 +1,6 @@
+{
+  "name": "eynbstore-django",
+  "private": true,
+  "scripts": { "start": "python manage.py runserver 127.0.0.1:4000", "dev": "python manage.py runserver 127.0.0.1:4000", "migrate": "python manage.py migrate" },
+  "engines": { "python": ">=3.10" }
+}
