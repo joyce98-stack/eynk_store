@@ -17,8 +17,17 @@ from .models import (
     UserProfile,
 )
 
+class ProductImageInline(admin.TabularInline):
+    model = ProductImage
+    extra = 1
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    inlines = [ProductImageInline]
+
+
 admin.site.register(Category)
-admin.site.register(Product)
 admin.site.register(Customer)
 admin.site.register(UserProfile)
 admin.site.register(ProductImage)

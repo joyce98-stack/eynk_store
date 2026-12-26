@@ -22,7 +22,7 @@ class Product(models.Model):
     category = models.CharField(max_length=80)
     price = models.PositiveIntegerField()
     stock = models.PositiveIntegerField(default=0)
-    image = models.CharField(max_length=1000)
+    image = models.CharField(max_length=1000, blank=True, default='')
     video_url = models.URLField(max_length=1000, blank=True)
     badge = models.CharField(max_length=100, blank=True)
     description = models.TextField(blank=True)

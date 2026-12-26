@@ -5,9 +5,9 @@
 'use strict';
 
 // Optional split-server development: open frontend/ via http.server on :5500,
-// with Next on :8000 on the same host. The hosted site just uses its own API.
+// with Django on :8001 on the same host. The hosted site just uses its own API.
 const splitServer = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '5500';
-const SERVER = splitServer ? `${location.protocol}//${location.hostname}:8000` : '';
+const SERVER = splitServer ? `${location.protocol}//${location.hostname}:8001` : '';
 const PAGE = document.body.dataset.page;
 const params = new URLSearchParams(location.search);
 const $ = (selector, parent = document) => parent.querySelector(selector);
@@ -263,8 +263,12 @@ function missingPhoto(alt) {
   return `<span class="missing-img" role="img" aria-label="${esc(alt)}">${icon('cooking-pot')}<small>No photo</small></span>`;
 }
 function photo(path, alt, eager = false) {
-  if (!path || !/^\/(?:media|images)\//.test(path)) return missingPhoto(alt);
-  return `<img src="${esc(SERVER + path)}" alt="${esc(alt)}" loading="${eager ? 'eager' : 'lazy'}" data-store-photo>`;
+  if (!path) return missingPhoto(alt);
+  const isLocalImage = /^\/(?:uploads|media|images)\//.test(path);
+  const isRemoteImage = /^https?:\/\//i.test(path);
+  if (!isLocalImage && !isRemoteImage) return missingPhoto(alt);
+  const src = isLocalImage ? SERVER + path : path;
+  return `<img src="${esc(src)}" alt="${esc(alt)}" loading="${eager ? 'eager' : 'lazy'}" data-store-photo>`;
 }
 document.addEventListener(
   'error',
@@ -1434,7 +1438,6 @@ function tillMarkup(o, latest) {
       <span>Lipa na M-Pesa · Buy Goods Till</span>
       <div class="spread"><strong>${esc(settings.tillNumber)}</strong><button type="button" data-copy="${esc(settings.tillNumber)}" class="btn btn-outline btn-sm">${icon('copy')} Copy</button></div>
       <p class="small mb-0">Pay <b>${kes(due(o).now)}</b> to ${esc(settings.storeName)}, then enter the code from your M-Pesa SMS.</p>
-    </div>
     ${waiting ? notice(`The store is checking code ${latest.reference}. We’ll notify you once it’s verified.`, 'warning') : ''}
     ${failed ? notice(`${latest.resultDesc}: ${latest.reference}`, 'error') : ''}
     <form class="till-form stack-sm">
@@ -2070,8 +2073,7 @@ async function initCategories() {
   async function load() {
     const categories = await getCategories(true);
     box.replaceChildren();
-    if (!categories.length)
-      box.innerHTML = empty('No categories yet', 'Create a category above to start adding products.');
+    if (!categories.length) list.innerHTML = empty('No categories yet', 'Create a category above to start adding products.');
     for (const c of categories) {
       const form = clone('category-editor');
       setFields(form, c);
@@ -2085,8 +2087,8 @@ async function initCategories() {
       box.append(form);
     }
   }
-  bindForm(addForm, async (data) => {
-    await post('categories', data);
+  bindForm(addForm, async ({ name }) => {
+    await post('categories', { name });
     addForm.reset();
     toast('Category created.');
     await load();
@@ -2110,8 +2112,7 @@ async function initPricing() {
       ? table(
           ['Product', 'Regular price (KES)', 'Sale price (KES)', 'Customer pays', ''],
           shown.map(
-            (p) =>
-              `<tr data-prod="${p.id}"><td>${esc(p.name)}<small class="muted d-block">${esc(p.code)}</small></td>
+            (p) => `<tr data-prod="${p.id}"><td>${esc(p.name)}<small class="muted d-block">${esc(p.code)}</small></td>
       <td><input aria-label="Regular price for ${esc(p.name)}" type="number" min="1" name="price" required value="${p.price}" class="form-control"></td>
       <td><input aria-label="Sale price for ${esc(p.name)}" type="number" min="1" name="sale" value="${p.salePrice || ''}" placeholder="None" class="form-control"></td>
       <td><b class="effective">${kes(p.unitPrice)}</b></td><td><button type="button" class="btn btn-sm btn-primary" disabled>Save</button></td></tr>`,
@@ -2460,7 +2461,7 @@ async function initStoreOrder() {
 function collectionNote(o, rider = false) {
   const { balance, deposit } = due(o);
   if (deposit) return notice(`Awaiting a ${kes(deposit)} deposit. Do not dispatch yet.`, 'warning');
-  if (!balance) return notice('Already paid in full. Nothing to collect.', 'success');
+  if (!balance) return notice('Paid in full. Nothing to pay on delivery.', 'success');
   return `<div class="notice warning"><div><strong>Collect ${kes(balance)} on delivery</strong>
     <p class="small mb-0">${o.amountPaid ? `Already paid: ${kes(o.amountPaid)}. ` : ''}${rider ? (state.settings?.mpesaReady ? 'Take cash or send a prompt.' : 'Take cash or verify payment with the store.') : `Total: ${kes(o.total)}`}</p></div></div>`;
 }
@@ -2614,360 +2615,3 @@ async function initRider() {
   render();
   if (focus) byId(`parcel-${focus}`)?.scrollIntoView({ block: 'center' });
 }
-
-// -------- Owner: customer and team accounts -----------------------------------
-function showTemporaryPassword(person, password) {
-  const dialog = openDialog(
-    'Temporary password',
-    `<p>Give this password to <strong>${esc(person.name)}</strong> (${esc(person.email)}) privately. It’s shown only once.</p>
-    <div class="password-display">${esc(password)}</div><p class="small muted mt-3">They must choose their own password when they next sign in.</p>
-    <div class="actions mt-4"><button class="btn btn-primary" type="button" data-copy="${esc(password)}">${icon('copy')} Copy password</button>
-    ${person.phone ? `<a class="btn btn-outline" target="_blank" rel="noreferrer" href="https://wa.me/${url(person.phone)}?text=${url(`EYNK Store sign-in: ${person.email}. Temporary password: ${password}. Please change it when you sign in.`)}">Share on WhatsApp</a>` : ''}</div>`,
-  );
-  const btn = $('[data-copy]', dialog);
-  btn.onclick = () => copyText(btn);
-}
-function accountResetButton(u) {
-  return `<button type="button" class="btn btn-outline btn-sm" data-reset="${u.id}">${icon('key-round')} Reset password</button>`;
-}
-async function initPeople() {
-  const team = PAGE === 'staff';
-  const box = byId(team ? 'team-list' : 'customer-list');
-  let users = [];
-  let tab = 'staff';
-  function render() {
-    if (team) {
-      const list = users.filter((u) => u.role === tab);
-      for (const button of $$('#team-tabs button')) {
-        const role = button.dataset.tab;
-        button.textContent = `${role === 'staff' ? 'Staff' : 'Riders'} (${users.filter((u) => u.role === role).length})`;
-      }
-      byId('owner-list').innerHTML = users
-        .filter((u) => u.role === 'owner')
-        .map((u) => `<p>${esc(u.name)} · ${esc(u.email)}</p>`)
-        .join('');
-      box.innerHTML = list.length
-        ? table(
-            ['Name', 'Email', 'Phone', 'Status', 'Actions'],
-            list.map(
-              (u) => `<tr>
-        <td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.phone || '—')}</td>
-        <td><span class="pill ${u.active ? 'success' : 'danger'}">${u.active ? 'Active' : 'Deactivated'}</span> ${u.mustChangePassword ? '<span class="pill warning">Must set password</span>' : ''}</td>
-        <td><div class="actions">${accountResetButton(u)}<button type="button" data-toggle-user="${u.id}" class="btn btn-sm ${u.active ? 'btn-danger-soft' : 'btn-outline'}">${u.active ? 'Deactivate' : 'Reactivate'}</button></div></td></tr>`,
-            ),
-          )
-        : empty(`No ${tab} accounts yet`, 'Use the form above to add a team member.', '', '', 'users-round');
-    } else {
-      const term = byId('customer-search').value.toLowerCase().trim();
-      const list = users.filter((u) => `${u.name} ${u.email} ${u.phone}`.toLowerCase().includes(term));
-      byId('customer-count').textContent = countText(list.length, 'customer');
-      if (!list.length) {
-        box.innerHTML = term
-          ? empty('No matches', 'Try another name or phone number.', '', '', 'search')
-          : empty('No customer accounts yet', 'Customers will appear here after registering.', '', '', 'users-round');
-        return;
-      }
-      const grid = clone('customer-table');
-      $('tbody', grid).innerHTML = list
-        .map(
-          (u) => `<tr>
-        <td><b>${esc(u.name)}</b><small class="muted d-block">${esc(u.email)}</small></td>
-        <td>${esc(u.phone || '—')}</td><td>${dateText(u.createdAt, false)}</td><td>${u.orderCount}</td><td>${kes(u.totalSpent)}</td>
-        <td><div class="actions"><a class="text-link" href="orders.html?q=${url(u.phone || u.name)}">Orders</a>${accountResetButton(u)}</div></td>
-      </tr>`,
-        )
-        .join('');
-      box.replaceChildren(labeledTable(grid));
-    }
-  }
-  async function load() {
-    users = (await api(team ? 'users' : 'users?role=customer')).users;
-    render();
-  }
-  if (team) {
-    const tabs = byId('team-tabs');
-    tabBar(tabs, (value) => {
-      tab = value;
-      render();
-    });
-    bindForm(byId('create-team'), async (data, button, form) => {
-      const result = await post('users', data);
-      showTemporaryPassword(result.user, result.temporaryPassword);
-      tab = result.user.role;
-      markTab(tabs, tab);
-      form.reset();
-      await load();
-    });
-  } else byId('customer-search').oninput = render;
-  box.onclick = (event) => {
-    const btn = event.target.closest('button');
-    if (!btn) return;
-    const user = users.find((u) => u.id === Number(btn.dataset.reset || btn.dataset.toggleUser));
-    if (!user) return;
-    if (btn.dataset.reset) {
-      confirmAction(
-        'Reset password?',
-        `Verify ${user.name}’s identity first. This signs them out and replaces their current password with a temporary one.`,
-        'Reset password',
-        async () => {
-          const result = await patch(`users/${user.id}`, { action: 'reset_password' });
-          showTemporaryPassword(user, result.temporaryPassword);
-          user.mustChangePassword = true;
-          user.active = true;
-          render();
-        },
-        true,
-      );
-    } else {
-      const title = user.active ? 'Deactivate' : 'Reactivate';
-      confirmAction(
-        `${title} ${user.name}?`,
-        user.active ? 'This signs them out and prevents future sign-in.' : 'This will allow them to sign in again.',
-        title,
-        async () => {
-          const result = await patch(`users/${user.id}`, { active: !user.active });
-          Object.assign(user, result.user);
-          render();
-          toast('Account updated.');
-        },
-        user.active,
-      );
-    }
-  };
-  await load();
-}
-
-// -------- reports.html --------------------------------------------------------
-function initReports() {
-  const form = byId('report-dates');
-  let period = 'day';
-  let request = 0;
-  const box = byId('report-data');
-  async function load(range = {}) {
-    const ticket = ++request;
-    if (range.from && range.to < range.from) return toast('Start date must not be after the end date.', 'error');
-    box.setAttribute('aria-busy', 'true');
-    try {
-      const data = await api('reports?' + new URLSearchParams({ period, ...range }));
-      if (ticket !== request) return;
-      const totals = data.totals;
-      byId('page-status').hidden = true;
-      byId('date-range').textContent = `${range.from || data.from} to ${range.to || data.to}`;
-      for (const key of ['revenue', 'collected', 'outstanding']) byId(key).textContent = kes(totals[key]);
-      byId('order-count').textContent = totals.orders;
-      byId('sales-hint').textContent =
-        `Excludes cancelled orders · Average ${kes(totals.averageOrder)} · Delivered ${kes(totals.deliveredRevenue)}`;
-      chart(
-        byId('sales-chart'),
-        data.buckets.map((b) => ({ ...b, label: b.label.slice(5) })),
-      );
-      byId('best-sellers').innerHTML =
-        data.bestSellers
-          .map((product) =>
-            miniProduct(product.name, product.image, `${product.qty} sold`, `<b>${kes(product.revenue)}</b>`),
-          )
-          .join('') || '<p class="muted">No items sold in this period.</p>';
-      const max = Math.max(1, ...data.byStatus.map((s) => s.count));
-      byId('by-status').innerHTML = data.byStatus
-        .map(
-          (
-            s,
-          ) => `<div class="bar-row"><div class="spread"><span>${esc(statusNames[s.status])}</span><strong>${s.count}</strong></div>
-        <progress value="${s.count}" max="${max}" aria-label="${esc(statusNames[s.status])}"></progress></div>`,
-        )
-        .join('');
-    } catch (error) {
-      report(error);
-    } finally {
-      if (request === ticket) box.removeAttribute('aria-busy');
-    }
-  }
-  tabBar(byId('report-period'), (value) => {
-    period = value;
-    form.reset();
-  });
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    load(dataOf(form));
-  };
-  form.onreset = () => load();
-  return load();
-}
-
-// -------- settings.html -------------------------------------------------------
-async function initSettings() {
-  const tabs = byId('setting-tabs');
-  function showTab(value) {
-    markTab(tabs, value);
-    $$('[data-panel]').forEach((panel) => (panel.hidden = panel.dataset.panel !== value));
-    rememberQuery({ tab: value });
-  }
-  tabBar(tabs, showTab);
-  if (['store', 'zones', 'mpesa', 'email'].includes(params.get('tab'))) showTab(params.get('tab'));
-  const store = byId('settings-form');
-  const deposit = byId('deposit-form');
-  const mpesa = byId('mpesa-form');
-  const test = byId('test-prompt');
-  const email = byId('email-check');
-  if (!state.settings || !state.readiness)
-    throw new Error('Could not open store settings. Sign in as the owner or refresh.');
-  function hint() {
-    const till = field(mpesa, 'mpesaType').value === 'till';
-    byId('shortcode-label').textContent = till ? 'Store / head office number' : 'Paybill number';
-    byId('shortcode-hint').textContent = till
-      ? `The store number signs the request. Payments go to Till ${state.settings.tillNumber || '(not set)'}.`
-      : 'Enter your business shortcode. Test Paybill: 174379.';
-  }
-  function readiness() {
-    const s = state.settings;
-    const ready = state.readiness;
-    byId('mpesa-state').innerHTML =
-      `<span class="pill ${ready.configured ? 'success' : 'warning'}">${ready.configured ? 'Configured' : 'Off'}</span>`;
-    let note = !ready.configured ? notice('Still needed: ' + ready.missing.join(', ') + '.', 'warning') : '';
-    if (ready.configured && ready.env === 'sandbox')
-      note += notice('Test mode uses simulated payments, not real money.', 'warning');
-    if (ready.envOverrides.length) note += notice(`Server settings take priority: ${ready.envOverrides.join(', ')}.`);
-    byId('mpesa-hint').innerHTML = note;
-    for (const [key, has] of [
-      ['mpesaConsumerKey', s.hasConsumerKey],
-      ['mpesaConsumerSecret', s.hasConsumerSecret],
-      ['mpesaPasskey', s.hasPasskey],
-    ]) {
-      field(mpesa, key).placeholder = has ? 'Saved. Leave blank to keep it' : '';
-    }
-    hint();
-  }
-  [store, deposit, mpesa].forEach((form) => {
-    setFields(form, state.settings);
-    bindForm(form, async (body) => {
-      const result = await patch('settings', body);
-      state.settings = { ...result.settings, mpesaReady: result.mpesaReadiness.configured };
-      state.readiness = result.mpesaReadiness;
-      setFields(form, state.settings);
-      $$('input[type=password]', form).forEach((input) => (input.value = ''));
-      setSuccess(form, result.message);
-      readiness();
-      renderFooter();
-    });
-  });
-  field(mpesa, 'mpesaType').onchange = hint;
-  byId('use-site').onclick = () => (field(mpesa, 'mpesaCallbackUrl').value = SERVER || location.origin);
-  readiness();
-  field(test, 'phone').value = state.user.phone;
-  bindForm(test, async (body) => {
-    const result = await post('settings/mpesa-test', body);
-    $('.form-feedback', test).innerHTML = notice(result.message, result.sent ? 'success' : 'error');
-  });
-  bindForm(email, async (body, button) => {
-    const send = button?.value === 'send';
-    byId('check-results').replaceChildren();
-    if (send && !body.to) throw new Error('Enter the email address for your test.');
-    const data = await post('admin/email-check', send ? body : {});
-    byId('check-results').innerHTML = data.steps
-      .map((step) => notice(`${step.step}: ${step.detail}`, step.ok ? 'success' : 'error'))
-      .join('');
-  });
-  const list = byId('zone-list');
-  async function zones() {
-    const result = await api('delivery-zones?all=1');
-    list.replaceChildren();
-    if (!result.zones.length) list.innerHTML = empty('No delivery zones', 'Add the first area above.');
-    for (const zone of result.zones) {
-      const form = clone('zone-editor');
-      $('h2', form).textContent = zone.name;
-      setFields(form, zone);
-      bindForm(form, async (data) => {
-        const { zone: next } = await patch(`delivery-zones/${zone.id}`, {
-          ...data,
-          active: field(form, 'active').checked,
-        });
-        setFields(form, next);
-        $('h2', form).textContent = next.name;
-        setSuccess(form, 'Delivery zone updated.');
-      });
-      list.append(form);
-    }
-  }
-  bindForm(byId('add-zone'), async (body, button, form) => {
-    await post('delivery-zones', body);
-    form.reset();
-    toast('Delivery zone added.');
-    await zones();
-  });
-  await zones();
-
-  // Convenience for the project owner during the demo, not a live shop feature.
-  const demo = await api('demo-info');
-  if (demo.available) {
-    const download = byId('frontend-export');
-    download.href = `${SERVER}/eynk-frontend.zip`;
-    download.hidden = false;
-  }
-}
-
-// -------- One document = one entry. No client-side router. ---------------------
-const pages = {
-  index: initHome,
-  shop: initShop,
-  product: initProduct,
-  cart: refreshCart,
-  checkout: initCheckout,
-  'order-success': initCustomerOrder,
-  order: initCustomerOrder,
-  myorders: initMyOrders,
-  'sign-in': initSignIn,
-  register: initRegister,
-  'forgot-password': initRecovery,
-  'password-reset': initRecovery,
-  'change-password': initRecovery,
-  account: initAccount,
-  notifications: initNotifications,
-  dashboard: initDashboard,
-  products: initInventory,
-  'product-edit': initProductEditor,
-  'quick-add': initQuickAdd,
-  categories: initCategories,
-  pricing: initPricing,
-  orders: initStoreOrders,
-  'order-detail': initStoreOrder,
-  deliveries: initDispatch,
-  'my-deliveries': initRider,
-  customers: initPeople,
-  staff: initPeople,
-  reports: initReports,
-  settings: initSettings,
-};
-async function start() {
-  const [auth, settings, categories] = await Promise.allSettled([api('auth/me'), api('settings'), getCategories()]);
-  state.user = auth.value?.user || null;
-  state.settings = settings.value?.settings || null;
-  state.readiness = settings.value?.mpesaReadiness || null;
-  state.categories = categories.value || [];
-  renderHeader();
-  renderFooter();
-  if (auth.status === 'rejected' && document.body.dataset.roles) throw auth.reason;
-  if (!routeAllowed()) return;
-  $$('[data-owner]').forEach((el) => (el.hidden = !isOwner()));
-  $$('[data-keep-next]').forEach((link) => {
-    if (returnUrl()) link.href = `${link.getAttribute('href')}?next=${url(returnUrl())}`;
-  });
-  if (byId('payment-terms')) byId('payment-terms').textContent = paymentTerms();
-  const issue = [auth, settings, categories].find((result) => result.status === 'rejected');
-  if (issue) report(issue.reason);
-  if (state.user && !state.user.mustChangePassword && PAGE !== 'notifications') {
-    const sync = () => {
-      if (!document.hidden)
-        api('notifications')
-          .then((d) => updateUnread(d.unread))
-          .catch((error) => report(error));
-    };
-    sync();
-    setInterval(sync, 45000);
-  }
-  await pages[PAGE]?.();
-}
-start().catch((error) => {
-  // Remove stale loading messages; an error always leaves a visible retry action.
-  $$('.loading').forEach((el) => el.remove());
-  report(error);
-});

@@ -1,12 +1,16 @@
 from datetime import date, timedelta
+from io import BytesIO
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
+from PIL import Image
 
-from .models import Category, Customer, DeliveryZone, Order, OrderEvent, PriceHistory, Product, StoreSettings, UserProfile
+from .models import Category, Customer, DeliveryZone, Order, OrderEvent, PriceHistory, Product, ProductImage, StoreSettings, UserProfile
 
 User = get_user_model()
 
@@ -31,6 +35,19 @@ class StoreApiTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data[0]['name'], 'Special test whisk')
         self.assertEqual(response.data[0]['effectivePrice'], 1200)
+
+    def test_public_catalogue_returns_uploaded_product_image_url(self):
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), 'red').save(image_buffer, format='PNG')
+        uploaded_image = SimpleUploadedFile('whisk.png', image_buffer.getvalue(), content_type='image/png')
+        with TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            ProductImage.objects.create(product=self.product, image=uploaded_image)
+            response = self.client.get('/api/products/')
+
+        self.assertEqual(response.status_code, 200)
+        result = next(product for product in response.data if product['id'] == self.product.id)
+        self.assertTrue(result['image'].startswith('/uploads/products/'))
+        self.assertEqual(result['photos'], [result['image']])
 
     def test_register_and_login_issue_drf_token(self):
         response = self.client.post('/api/accounts/register/', {
