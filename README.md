@@ -2,7 +2,7 @@
 
 All customer, team and rider screens are **real, independent HTML documents** in `frontend/`. Open `EYNK.code-workspace` in VS Code and expand `frontend`. For example, to change the checkout form open `frontend/checkout.html`. To change the owner dashboard open `frontend/dashboard.html`.
 
-The frontend uses HTML5, Bootstrap 5.3, CSS and plain browser JavaScript. There is no frontend build, JSX, React mount point or client-side page router. The existing API runs on Next.js App Router and MySQL via Drizzle. It can also serve these exact documents on one port.
+The frontend uses HTML5, Bootstrap 5.3, CSS and plain browser JavaScript. There is no frontend build, JSX, React mount point or client-side page router. The primary API runs on Next.js App Router and MySQL via Drizzle. The separate Django API in `backend/` starts automatically when you open `EYNK.code-workspace`; it uses `backend/.venv`, applies migrations and listens on `127.0.0.1:4000`.
 
 ## File map
 
@@ -63,7 +63,7 @@ EYNK Store/
 
 ### 1. First run on your own computer
 
-Install Node 22 LTS, MySQL, VS Code and Python 3 (Python is only needed for the separate static file server). Create a MySQL database for EYNK. From the **project root**, open PowerShell:
+Install Node 22 LTS, MySQL, VS Code and Python 3. Python is used by the Django API and the separate static file server. Create a MySQL database for EYNK. From the **project root**, open PowerShell:
 
 ```powershell
 code EYNK.code-workspace

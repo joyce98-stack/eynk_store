@@ -1,6 +1,10 @@
 {
   "name": "eynbstore-django",
   "private": true,
-  "scripts": { "start": "python manage.py runserver 127.0.0.1:4000", "dev": "python manage.py runserver 127.0.0.1:4000", "migrate": "python manage.py migrate" },
+  "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./start.ps1",
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File ./start.ps1",
+    "migrate": "powershell -NoProfile -ExecutionPolicy Bypass -File ./start.ps1 -MigrateOnly"
+  },
   "engines": { "python": ">=3.10" }
 }
