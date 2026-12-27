@@ -151,8 +151,8 @@ def register(request):
     name = str(request.data.get('name', '')).strip()
     phone = str(request.data.get('phone', '')).strip()
     password = str(request.data.get('password', ''))
-    if not email or not name or not phone or len(password) < 8:
-        return fail('Name, email, phone, and a password of at least 8 characters are required.')
+    if not email or not name or len(password) < 8:
+        return fail('Name, email, and a password of at least 8 characters are required.')
     try:
         validate_email(email)
         validate_password(password)

@@ -65,11 +65,16 @@ async function api(endpoint, { method = 'GET', body, signal } = {}) {
     options.headers = { 'Content-Type': 'application/json' };
     options.body = JSON.stringify(body);
   }
+  if (splitServer) {
+    const token = sessionStorage.getItem('eynk-local-token');
+    if (token) options.headers = { ...options.headers, Authorization: `Token ${token}` };
+  }
   let response;
   try {
     const queryIndex = endpoint.indexOf('?');
-    const path = queryIndex < 0 ? endpoint : endpoint.slice(0, queryIndex);
+    let path = queryIndex < 0 ? endpoint : endpoint.slice(0, queryIndex);
     const query = queryIndex < 0 ? '' : endpoint.slice(queryIndex);
+    if (splitServer && path.startsWith('auth/')) path = path.replace(/^auth\//, 'accounts/');
     response = await fetch(`${SERVER}/api/${path.replace(/\/$/, '')}/${query}`, options);
   } catch (error) {
     if (error.name === 'AbortError') throw error;
@@ -77,7 +82,7 @@ async function api(endpoint, { method = 'GET', body, signal } = {}) {
       error.name === 'TimeoutError'
         ? 'The request timed out. Check your connection and try again.'
         : splitServer
-          ? 'Cannot reach the EYNK API. Start the server on port 8000 and refresh this page.'
+          ? 'Cannot reach the EYNK API. Start the server on port 4000 and refresh this page.'
           : 'Could not reach the store. Check your connection and try again.',
     );
   }
@@ -1268,15 +1273,30 @@ function signedIn(user) {
   const target = next && (!customerOnly || isCustomer()) && (!storeOnly || isTeam()) ? next : roleHome();
   location.replace(user.mustChangePassword ? pageLink('change-password', target) : target);
 }
+function normalizeAuthUser(result) {
+  if (result.user) return result.user;
+  return {
+    id: result.id || 0,
+    name: result.name || result.email,
+    email: result.email,
+    phone: result.phone || '',
+    role: result.role === 'client' ? 'customer' : result.role,
+    mustChangePassword: Boolean(result.mustChangePassword),
+    active: true,
+    createdAt: new Date().toISOString(),
+  };
+}
 function checkConfirmation(password, confirmation) {
   if (password !== confirmation) throw new Error('The two passwords do not match.');
 }
 async function initSignIn() {
   const form = byId('sign-in-form');
   bindForm(form, async (body) => {
-    const { user } = await post('auth/login', body);
-    signedIn(user);
+    const result = await post('auth/login', body);
+    if (splitServer && result.token) sessionStorage.setItem('eynk-local-token', result.token);
+    signedIn(normalizeAuthUser(result));
   });
+  if (splitServer) return;
   const { available } = await api('demo-info');
   if (!available) return;
   byId('demo-logins').hidden = false;
@@ -1296,8 +1316,9 @@ async function initSignIn() {
 function initRegister() {
   bindForm(byId('register-form'), async ({ name, email, phone, password, confirm }) => {
     checkConfirmation(password, confirm);
-    const { user } = await post('auth/register', { name, email, phone, password });
-    signedIn(user);
+    const result = await post('auth/register', { name, email, phone, password });
+    if (splitServer && result.token) sessionStorage.setItem('eynk-local-token', result.token);
+    signedIn(normalizeAuthUser(result));
   });
 }
 function initRecovery() {
