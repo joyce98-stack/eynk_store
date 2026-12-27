@@ -71,7 +71,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 code .env
 ```
 
-Set `DATABASE_URL` to a MySQL URL such as `mysql://root:password@127.0.0.1:3306/app_db`. For the two-server setup, set `APP_URL=http://localhost:5500` so password-reset links go to the browser site. Keep `.env` private. On a fresh **demo database only**:
+Set `DATABASE_URL` to a MySQL URL such as `mysql://root:password@127.0.0.1:3306/app_db`. For the two-server setup, set `APP_URL=http://localhost:5501` so password-reset links go to the browser site. Keep `.env` private. On a fresh **demo database only**:
 
 ```powershell
 npm ci
@@ -95,10 +95,10 @@ npm run dev -- --port 8000
 
 ```powershell
 cd frontend
-python -m http.server 5500
+python -m http.server 5501
 ```
 
-Visit [http://localhost:5500/index.html](http://localhost:5500/index.html). Save an HTML, CSS or JavaScript file and refresh the browser; there is nothing to compile. Never start the Python file server at the repository root: that would expose private configuration. Do not open the pages with `file://`.
+Visit [http://localhost:5501/index.html](http://localhost:5501/index.html). Save an HTML, CSS or JavaScript file and refresh the browser; there is nothing to compile. Never start the Python file server at the repository root: that would expose private configuration. Do not open the pages with `file://`.
 
 - The Python server serves the documents, not the API. Both servers must run for sign-in, the shop, payments and photos to work. You can use `127.0.0.1` instead of `localhost`; the API host is selected to match.
 - For **one server** instead, run `npm run dev` at the root, visit `http://localhost:3000/` and set `APP_URL=http://localhost:3000`. The hosted preview already does the equivalent. `/shop`, `/shop.html` and `/frontend/shop.html` serve the same document. The browser cart is stored separately per origin, so keep using the same port while shopping.

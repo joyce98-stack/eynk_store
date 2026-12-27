@@ -4,10 +4,9 @@
  */
 'use strict';
 
-// Optional split-server development: open frontend/ via http.server on :5500,
-// with Django on :8001 on the same host. The hosted site just uses its own API.
-const splitServer = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '5500';
-const SERVER = splitServer ? `${location.protocol}//${location.hostname}:8001` : '';
+// Local static pages use Django on port 4000; hosted pages use their own API.
+const splitServer = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '5501';
+const SERVER = splitServer ? `${location.protocol}//${location.hostname}:4000` : '';
 const PAGE = document.body.dataset.page;
 const params = new URLSearchParams(location.search);
 const $ = (selector, parent = document) => parent.querySelector(selector);
@@ -2672,7 +2671,12 @@ async function initRider() {
   if (focus) byId(`parcel-${focus}`)?.scrollIntoView({ block: 'center' });
 }
 
-if (PAGE === 'index' || PAGE === 'product') {
+if (PAGE === 'sign-in' || PAGE === 'register') {
+  renderHeader();
+  renderFooter();
+  const initialize = PAGE === 'sign-in' ? initSignIn : initRegister;
+  Promise.resolve(initialize()).catch(report);
+} else if (PAGE === 'index' || PAGE === 'product') {
   renderHeader();
   renderFooter();
   Promise.all([api('categories'), api('settings/public')])

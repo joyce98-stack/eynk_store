@@ -1,7 +1,7 @@
 const configuredApi=import.meta.env?.VITE_API_URL;
 const configuredAdmin=import.meta.env?.VITE_ADMIN_URL;
-const localStaticServer=['localhost','127.0.0.1'].includes(location.hostname)&&location.port==='5500';
-const API=(configuredApi||(localStaticServer?`${location.protocol}//${location.hostname}:8001/api`:'http://localhost:4000/api')).replace(/\/$/,'');
+const localStaticServer=['localhost','127.0.0.1'].includes(location.hostname)&&location.port==='5501';
+const API=(configuredApi||(localStaticServer?`${location.protocol}//${location.hostname}:4000/api`:'http://localhost:4000/api')).replace(/\/$/,'');
 const root=document.querySelector('#root');
 const pagePath=file=>`${location.pathname.startsWith('/frontend/')?'/frontend/':'/'}${file}`;
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
