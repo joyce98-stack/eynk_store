@@ -470,12 +470,13 @@ def customer_orders(request):
     profile = getattr(request.user, 'customer_profile', None)
     name = str(data.get('name') or (profile.name if profile else request.user.first_name)).strip()
     phone = str(data.get('phone') or (profile.phone if profile else '')).strip()
-    address = str(data.get('address') or '').strip()
+    address = str(data.get('address') or data.get('deliveryAddress') or '').strip()
+    zone_id = data.get('zoneId')
     area = str(data.get('area') or '').strip()
-    if not name or not phone or not address or not area or not isinstance(items, list) or not items:
+    if not name or not phone or not address or (not zone_id and not area) or not isinstance(items, list) or not items:
         return fail('Name, phone, address, delivery area, and at least one item are required.')
     try:
-        delivery_date = date.fromisoformat(str(data.get('deliveryDate') or date.today().isoformat()))
+        delivery_date = date.fromisoformat(str(data.get('deliveryDate') or data.get('preferredDate') or date.today().isoformat()))
         with transaction.atomic():
             requested, total, summaries = [], 0, []
             for entry in items:
@@ -487,9 +488,14 @@ def customer_orders(request):
                 requested.append((product, quantity, unit_price))
                 total += unit_price * quantity
                 summaries.append(f'{product.name} × {quantity}')
-            zone = DeliveryZone.objects.filter(name__iexact=area, is_active=True).first()
+            zone = None
+            if zone_id:
+                zone = DeliveryZone.objects.filter(pk=int(zone_id), is_active=True).first()
+            if not zone and area:
+                zone = DeliveryZone.objects.filter(name__iexact=area, is_active=True).first()
             if not zone:
                 return fail('Choose a valid delivery area.')
+            area = zone.name
             config = StoreSettings.current()
             fee = zone.fee
             if config.free_delivery_limit and total >= config.free_delivery_limit:
@@ -507,12 +513,14 @@ def customer_orders(request):
             for product, quantity, unit_price in requested:
                 OrderItem.objects.create(order=order, product=product, quantity=quantity,
                                          unit_price=unit_price, product_name=product.name)
+                product.stock -= quantity
+                product.save(update_fields=['stock', 'updated_at'])
             OrderEvent.objects.create(order=order, status='Received', note='Order submitted by customer.')
             Payment.objects.create(order=order, method=payment_method, amount=order.total)
             for staff_user in User.objects.filter(store_profile__role__in=['owner', 'manager', 'staff'], store_profile__active=True):
                 Notification.objects.create(user=staff_user, title=f'New order: {order.id}',
                                             message=f'{name} placed an order for KES {order.total}.', order=order)
-            return Response(order_data(order, True), status=201)
+            return Response({'order': order_data(order, True), 'stk': None}, status=201)
     except (ValueError, TypeError):
         return fail('Enter a valid delivery date and product quantities.')
 
@@ -726,8 +734,10 @@ def delivery_zones(request):
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def public_zones(request):
-    return Response([{'id': zone.id, 'name': zone.name, 'fee': zone.fee}
-                     for zone in DeliveryZone.objects.filter(is_active=True).order_by('sort_order', 'name')])
+    zones = [{'id': zone.id, 'name': zone.name, 'fee': zone.fee,
+              'eta': '', 'freeAbove': StoreSettings.current().free_delivery_limit}
+             for zone in DeliveryZone.objects.filter(is_active=True).order_by('sort_order', 'name')]
+    return Response({'zones': zones})
 
 
 @api_view(['GET'])
@@ -736,12 +746,13 @@ def public_settings(request):
     config = StoreSettings.current()
     return Response({'storeName': config.store_name, 'phone': config.phone, 'tillNumber': config.till_number,
                      'openingHours': config.opening_hours, 'minimumOrder': config.minimum_order,
-                     'freeDeliveryLimit': config.free_delivery_limit})
+                     'freeDeliveryLimit': config.free_delivery_limit,
+                     'freeDeliveryAbove': config.free_delivery_limit,
+                     'depositPercent': 0, 'mpesaReady': False})
 
 
-@api_view(['GET', 'POST'])
-@authentication_classes([TokenAuthentication])
-@permission_classes([IsAuthenticated])
+@api_view(['GET'])
+@permission_classes([AllowAny])
 def staff_categories(request):
     if not allowed(request.user, 'owner', 'staff'):
         return fail('Store staff access required.', 403)
@@ -820,3 +831,139 @@ def reports(request):
                      'ordersByStatus': list(Order.objects.values('status').annotate(count=Count('id')).order_by('status')),
                      'topProducts': list(OrderItem.objects.values('product_name').annotate(units=Sum('quantity')).order_by('-units')[:10]),
                      'lowStock': [product_data(p) for p in Product.objects.filter(is_active=True, stock__lt=8).order_by('stock')[:20]]})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def cart_validate(request):
+    items = request.data.get('items')
+    if not isinstance(items, list):
+        return fail('Items must be a list.')
+
+    config = StoreSettings.current()
+    lines = []
+    warnings = []
+    for entry in items:
+        try:
+            product_id = int(entry.get('productId'))
+            quantity = int(entry.get('quantity'))
+        except (AttributeError, TypeError, ValueError):
+            warnings.append('An invalid cart item was removed.')
+            continue
+        product = Product.objects.filter(pk=product_id, is_active=True).prefetch_related('photos').first()
+        if not product:
+            warnings.append('A product in your cart is no longer available and was removed.')
+            continue
+        quantity = max(1, quantity)
+        if quantity > product.stock:
+            quantity = product.stock
+            warnings.append(f'{product.name} was adjusted to the available stock.')
+        if quantity < 1:
+            warnings.append(f'{product.name} is out of stock and was removed.')
+            continue
+        regular_price = product.price
+        unit_price = product.sale_price or regular_price
+        primary = product.photos.order_by('sort_order', 'id').first()
+        image = primary.image.url if primary else product.image
+        lines.append({
+            'productId': product.id,
+            'name': product.name,
+            'image': image,
+            'quantity': quantity,
+            'unitPrice': unit_price,
+            'regularPrice': regular_price,
+            'lineTotal': unit_price * quantity,
+            'availableStock': product.stock,
+        })
+
+    subtotal = sum(line['lineTotal'] for line in lines)
+    return Response({
+        'lines': lines,
+        'itemsSubtotal': subtotal,
+        'minimumOrder': config.minimum_order,
+        'minimumOrderMet': subtotal >= config.minimum_order,
+        'warnings': warnings,
+    })
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def checkout_quote(request):
+    items = request.data.get('items')
+    zone_id = request.data.get('zoneId')
+    if not isinstance(items, list):
+        return fail('Items must be a list.')
+
+    lines = []
+    warnings = []
+    for entry in items:
+        try:
+            product_id = int(entry.get('productId'))
+            quantity = int(entry.get('quantity'))
+        except (AttributeError, TypeError, ValueError):
+            warnings.append('An invalid cart item was removed.')
+            continue
+        product = Product.objects.filter(pk=product_id, is_active=True).prefetch_related('photos').first()
+        if not product:
+            warnings.append('A product in your cart is no longer available and was removed.')
+            continue
+        quantity = max(0, quantity)
+        if quantity > product.stock:
+            quantity = product.stock
+            warnings.append(f'{product.name} was adjusted to the available stock.')
+        if quantity < 1:
+            warnings.append(f'{product.name} is out of stock and was removed.')
+            continue
+        regular_price = product.price
+        unit_price = product.sale_price or regular_price
+        primary = product.photos.order_by('sort_order', 'id').first()
+        image = primary.image.url if primary else product.image
+        lines.append({
+            'productId': product.id,
+            'name': product.name,
+            'image': image,
+            'quantity': quantity,
+            'unitPrice': unit_price,
+            'regularPrice': regular_price,
+            'lineTotal': unit_price * quantity,
+            'availableStock': product.stock,
+        })
+
+    config = StoreSettings.current()
+    subtotal = sum(line['lineTotal'] for line in lines)
+    zone = None
+    delivery_fee = 0
+    if zone_id:
+        try:
+            zone = DeliveryZone.objects.filter(pk=int(zone_id), is_active=True).first()
+        except (TypeError, ValueError):
+            zone = None
+    if zone:
+        delivery_fee = zone.fee
+        if config.free_delivery_limit and subtotal >= config.free_delivery_limit:
+            delivery_fee = 0
+        zone_data = {
+            'id': zone.id,
+            'name': zone.name,
+            'fee': zone.fee,
+            'eta': '',
+            'freeAbove': config.free_delivery_limit,
+        }
+    else:
+        zone_data = None
+
+    free_delivery_applied = bool(zone_data and delivery_fee == 0 and config.free_delivery_limit and subtotal >= config.free_delivery_limit)
+    total = subtotal + delivery_fee
+    return Response({
+        'lines': lines,
+        'itemsSubtotal': subtotal,
+        'deliveryFee': delivery_fee,
+        'total': total,
+        'depositPercent': 0,
+        'depositAmount': 0,
+        'minimumOrder': config.minimum_order,
+        'minimumOrderMet': subtotal >= config.minimum_order,
+        'warnings': warnings,
+        'zone': zone_data,
+        'freeDeliveryApplied': free_delivery_applied,
+    })
