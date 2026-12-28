@@ -76,6 +76,8 @@
                 placeholder="Size, capacity, materials, warranty or care instructions"
               ></textarea>
             </label>
+            <label>Specifications (JSON object)<textarea id="pe-specifications" class="form-control" rows="5" placeholder='{"Capacity":"1.7 L","Material":"Stainless steel"}'></textarea><small>Use short key and value pairs for capacity, material, dimensions, or warranty.</small></label>
+            <label>Options / variants (JSON array)<textarea id="pe-variants" class="form-control" rows="5" placeholder='[{"name":"1.7 L · White","sku":"KET-WHT","price":3200,"stock":8}]'></textarea><small>Each option may set name, SKU, price override, and stock. Leave empty for a single-option product.</small></label>
           </section>
           <section class="sheet">
             <h2>Price &amp; stock</h2>

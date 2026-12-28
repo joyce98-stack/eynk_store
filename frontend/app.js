@@ -299,6 +299,7 @@ const consoleLinks = [
   ['quick-add', 'Quick add', 'camera'],
   ['products', 'Products', 'box'],
   ['categories', 'Categories', 'tags'],
+  ['promotions', 'Promotions', 'badge-percent', true],
   ['orders', 'Orders', 'package'],
   ['deliveries', 'Deliveries', 'truck'],
   ['pricing', 'Pricing', 'tag', true],
@@ -361,7 +362,7 @@ function shopMenu() {
     <details class="nav-dropdown category-menu"><summary ${params.has('category') ? 'class="current"' : ''}>Categories ${icon('chevron-down')}</summary>
       <div class="dropdown-card">${state.categories.map((c) => `<a href="${shopLink(c)}">${esc(c.name)} ${icon('chevron-right')}</a>`).join('') || '<a href="shop.html">Browse the shop</a>'}</div>
     </details>
-    <a href="shop.html?sale=1" ${params.get('sale') ? 'aria-current="page"' : ''}>On sale</a>
+    <a href="shop.html?sale=1" ${params.get('sale') ? 'aria-current="page"' : ''}>On sale</a><a href="promotions.html" ${PAGE === 'promotions' ? 'aria-current="page"' : ''}>Promotions</a>
     <a href="index.html#delivery" class="nav-delivery">Delivery</a>`;
 }
 function paymentTerms() {
@@ -428,7 +429,7 @@ function renderFooter() {
   byId('site-footer').innerHTML = `<div class="wrap">
     <div class="footer-grid">
       <div class="footer-about">${brand()}<p>Kitchenware, cookware and electronics for everyday cooking. From Nairobi to your kitchen.</p></div>
-      <nav aria-label="Browse"><h3>Shop</h3><a href="shop.html">All products</a><a href="index.html#categories">Categories</a><a href="shop.html?sale=1">On sale</a><a href="cart.html">Your cart</a></nav>
+      <nav aria-label="Browse"><h3>Shop</h3><a href="shop.html">All products</a><a href="index.html#categories">Categories</a><a href="shop.html?sale=1">On sale</a><a href="promotions.html">Promotions &amp; bundles</a><a href="cart.html">Your cart</a></nav>
       <nav aria-label="Help"><h3>Customer care</h3><a href="index.html#delivery">Delivery &amp; payment</a><a href="myorders.html">Track order</a><a href="account.html">My account</a>
       <a href="${isTeam() ? 'dashboard.html' : 'sign-in.html?next=dashboard.html'}">Store team sign-in</a></nav>
       <div class="footer-info"><h3>Contact us</h3>
@@ -900,6 +901,12 @@ async function initProduct() {
   byId('product-stock').innerHTML =
     stockMarkup(p) + (p.inStock && !p.lowStock ? ` <small class="muted"> · ${p.availableStock} available</small>` : '');
   byId('product-description').textContent = p.description;
+  const specBox = byId('product-specifications');
+  const specs = Object.entries(p.specifications || {}).filter(([, value]) => String(value).trim());
+  if (specs.length) {
+    specBox.hidden = false;
+    specBox.innerHTML = specs.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('');
+  }
   byId('payment-terms').innerHTML = icon('wallet') + esc(paymentTerms());
   function gallery(index) {
     byId('product-photo').innerHTML = photo(p.images[index], p.name, true) + saleTag(p);
@@ -913,25 +920,53 @@ async function initProduct() {
   }
   gallery(0);
   const input = byId('quantity');
-  const limit = Math.min(999, p.availableStock);
-  input.max = limit;
-  input.disabled = !p.inStock;
+  const variantPicker = byId('variant-picker');
+  const variantWrap = byId('variant-picker-wrap');
+  if (p.variants?.length) {
+    variantWrap.hidden = false;
+    variantPicker.innerHTML = '<option value="">Choose an option…</option>' + p.variants.filter((v) => v.active !== false).map((v) => `<option value="${v.id}">${esc(v.name)}${v.price ? ` · ${kes(v.price)}` : ''} · ${v.availableStock ?? v.stock} available</option>`).join('');
+  }
+  let selectedVariant = null;
+  const limit = () => Math.min(999, selectedVariant ? selectedVariant.stock : p.availableStock);
+  function updateSelection() {
+    selectedVariant = p.variants?.find((v) => String(v.id) === variantPicker.value) || null;
+    const available = selectedVariant ? (selectedVariant.availableStock ?? selectedVariant.stock) : p.availableStock;
+    byId('product-stock').innerHTML = available > 0 ? `<span class="stock">${available} available</span>` : '<span class="stock sold-out">Out of stock</span>';
+    byId('product-price').innerHTML = selectedVariant?.price ? `<strong>${kes(selectedVariant.price)}</strong>` : priceMarkup(p);
+    const max = Math.min(999, available);
+    input.max = max;
+    clamp(input.value);
+    for (const id of ['add-cart', 'buy-now']) byId(id).disabled = available < 1 || (p.variants?.length && !selectedVariant);
+  }
   function clamp(value) {
-    input.value = Math.max(1, Math.min(limit, parseInt(value, 10) || 1));
+    input.value = Math.max(1, Math.min(limit(), parseInt(value, 10) || 1));
     byId('qty-less').disabled = +input.value <= 1;
-    byId('qty-more').disabled = +input.value >= limit;
+    byId('qty-more').disabled = +input.value >= limit();
   }
   clamp(1);
+  variantPicker.addEventListener('change', updateSelection);
   byId('qty-less').onclick = () => clamp(+input.value - 1);
   byId('qty-more').onclick = () => clamp(+input.value + 1);
   input.addEventListener('change', () => clamp(input.value));
   for (const id of ['add-cart', 'buy-now']) {
     const btn = byId(id);
-    btn.disabled = !p.inStock;
     btn.onclick = () => {
       clamp(input.value);
-      addToCart(p.id, +input.value, id === 'buy-now');
+        addToCart(p.id, +input.value, id === 'buy-now', selectedVariant?.id ?? null);
     };
+  }
+  updateSelection();
+  const reviewData = await api(`products/${p.id}/reviews`);
+  byId('review-summary').textContent = reviewData.count ? `${reviewData.average} / 5 · ${reviewData.count} review${reviewData.count === 1 ? '' : 's'}` : 'No reviews yet';
+  byId('product-reviews').innerHTML = reviewData.reviews.length ? reviewData.reviews.map((review) => `<article class="sheet"><strong>${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)} ${esc(review.title)}</strong><p>${esc(review.body)}</p><small class="muted">${esc(review.reviewer)} · ${dateText(review.createdAt, false)}</small></article>`).join('') : '<p class="muted">Be the first to share feedback after your order is delivered.</p>';
+  if (reviewData.canReview && state.user?.role === 'customer') {
+    const reviewForm = byId('review-form');
+    reviewForm.hidden = false;
+    bindForm(reviewForm, async (body) => {
+      await post(`products/${p.id}/reviews`, body);
+      toast('Thanks for reviewing this product.');
+      location.reload();
+    });
   }
   const related = (await catalogue({ category: p.categorySlug })).filter((x) => x.id !== p.id).slice(0, 4);
   if (related.length) {
@@ -973,12 +1008,16 @@ function saveCart(lines) {
   }
   $$('[data-cart-count]').forEach((el) => (el.textContent = cartCount()));
 }
-function addToCart(id, qty = 1, buy = false) {
+function addToCart(id, qty = 1, buy = false, variantId = null) {
   const p = productsById.get(id);
   if (!p) return;
-  const current = basket.find((line) => line.productId === id)?.quantity || 0;
-  if (current + qty > Math.min(999, p.availableStock)) {
-    const message = `Only ${p.availableStock} available. You already have ${current} in your cart.`;
+  if (p.variants?.length && !variantId) return location.assign(`product.html?id=${id}`);
+  const key = (line) => line.productId === id && (line.variantId || null) === (variantId || null);
+  const current = basket.find(key)?.quantity || 0;
+  const variant = p.variants?.find((item) => item.id === variantId);
+  const available = variant ? (variant.availableStock ?? variant.stock) : p.availableStock;
+  if (current + qty > Math.min(999, available)) {
+    const message = `Only ${available} available. You already have ${current} in your cart.`;
     const pop = $('dialog[open] .popup-content');
     if (pop) {
       $('.notice', pop)?.remove();
@@ -986,16 +1025,16 @@ function addToCart(id, qty = 1, buy = false) {
     } else toast(message, 'warning');
     return;
   }
-  saveCart([...basket.filter((line) => line.productId !== id), { productId: id, quantity: current + qty }]);
+  saveCart([...basket.filter((line) => !key(line)), { productId: id, ...(variantId ? { variantId } : {}), quantity: current + qty }]);
   if (buy) location.assign('checkout.html');
   else openCart();
 }
 function cartLine(line) {
-  return `<article class="cart-line" data-line="${line.productId}">
+  return `<article class="cart-line" data-line="${line.productId}" data-variant="${line.variantId || ''}">
     <a class="line-img" href="product.html?id=${line.productId}">${photo(line.image, line.name, true)}</a>
     <div class="line-info">
       <div class="spread align-items-start"><a href="product.html?id=${line.productId}">${esc(line.name)}</a><strong>${kes(line.lineTotal)}</strong></div>
-      <p>${kes(line.unitPrice)} each ${line.regularPrice > line.unitPrice ? `<s>${kes(line.regularPrice)}</s>` : ''}</p>
+      <p>${line.variantName ? `${esc(line.variantName)} · ` : ''}${kes(line.unitPrice)} each ${line.regularPrice > line.unitPrice ? `<s>${kes(line.regularPrice)}</s>` : ''}</p>
       <div class="line-actions">
         <div class="stepper">
           <button type="button" data-change="-1" aria-label="Decrease quantity" ${line.quantity === 1 ? 'disabled' : ''}>${icon('minus')}</button>
@@ -1056,7 +1095,7 @@ async function refreshCart() {
       : { lines: [], itemsSubtotal: 0, minimumOrder: 0, warnings: [] };
     if (request !== cartVersion) return;
     cartSnapshot = snap;
-    saveCart(snap.lines.map(({ productId, quantity }) => ({ productId, quantity })));
+    saveCart(snap.lines.map(({ productId, variantId, quantity }) => ({ productId, ...(variantId ? { variantId } : {}), quantity })));
     drawCart();
   } catch (error) {
     if (request !== cartVersion) return;
@@ -1088,9 +1127,10 @@ document.addEventListener('click', (event) => {
   if (!btn) return;
   const id = Number(btn.closest('[data-line]').dataset.line);
   const change = Number(btn.dataset.change);
-  const item = basket.find((line) => line.productId === id);
+  const variantId = btn.closest('[data-line]').dataset.variant ? Number(btn.closest('[data-line]').dataset.variant) : null;
+  const item = basket.find((line) => line.productId === id && (line.variantId || null) === variantId);
   if (!item) return;
-  const max = cartSnapshot?.lines.find((l) => l.productId === id)?.availableStock || 999;
+  const max = cartSnapshot?.lines.find((l) => l.productId === id && (l.variantId || null) === variantId)?.availableStock || 999;
   item.quantity = change === 0 ? 0 : Math.max(1, Math.min(999, max, item.quantity + change));
   saveCart(basket.filter((line) => line.quantity > 0));
   refreshCart();
@@ -1106,6 +1146,7 @@ window.addEventListener('storage', (event) => {
 // -------- checkout.html -------------------------------------------------------
 function totalsMarkup(order) {
   return `<div class="totals"><div><span>Items subtotal</span><span>${kes(order.itemsSubtotal)}</span></div>
+    ${order.discountAmount ? `<div><span>${esc(order.promotionCode || 'Promotion')}</span><span>−${kes(order.discountAmount)}</span></div>` : ''}
     <div><span>Delivery</span><span>${order.deliveryFee ? kes(order.deliveryFee) : 'Free'}</span></div>
     <div class="total"><b>Order total</b><strong>${kes(order.total)}</strong></div></div>`;
 }
@@ -1135,6 +1176,7 @@ function initCheckout() {
   const method = settings.mpesaReady ? 'mpesa' : hasTill ? 'till' : !percent ? 'cod' : '';
   let latest = null;
   let zones = [];
+  let promotionCode = '';
   let generation = 0;
   let usingContact = true;
   phone.value = state.user.phone;
@@ -1176,7 +1218,7 @@ function initCheckout() {
     warn.replaceChildren();
     totals.setAttribute('aria-busy', 'true');
     try {
-      const result = await post('checkout/quote', { items: basket, zoneId: area.value || null });
+      const result = await post('checkout/quote', { items: basket, zoneId: area.value || null, promotionCode });
       if (ticket !== generation) return;
       latest = result;
       const { depositAmount, depositPercent, total, itemsSubtotal, deliveryFee, lines, minimumOrderMet, warnings } =
@@ -1186,7 +1228,7 @@ function initCheckout() {
           miniProduct(
             line.name,
             line.image,
-            `${line.quantity} × ${kes(line.unitPrice)}`,
+            `${line.variantName ? `${line.variantName} · ` : ''}${line.quantity} × ${kes(line.unitPrice)}`,
             `<b>${kes(line.lineTotal)}</b>`,
           ),
         )
@@ -1223,12 +1265,17 @@ function initCheckout() {
     }
   }
   area.addEventListener('change', quote);
+  byId('apply-promotion').addEventListener('click', () => {
+    promotionCode = byId('promotion-code').value.trim().toUpperCase();
+    quote();
+  });
   bindForm(form, async (body) => {
     if (!latest?.zone || latest.warnings.length || !method || !latest.minimumOrderMet || !latest.lines.length)
       throw new Error('Review your cart and choose a delivery area.');
     const { order, stk } = await post('orders', {
       ...body,
       items: basket,
+      promotionCode,
       zoneId: Number(body.zoneId),
       mpesaPhone: body.paymentMethod === 'mpesa' ? body.mpesaPhone.trim() : undefined,
     });
@@ -1734,7 +1781,7 @@ function orderItems(o) {
       miniProduct(
         item.productName,
         item.imagePath,
-        `${item.quantity} × ${kes(item.unitPrice)}`,
+        `${item.variantName ? `${item.variantName} · ` : ''}${item.quantity} × ${kes(item.unitPrice)}`,
         `<b>${kes(item.lineTotal)}</b>`,
       ),
     )
@@ -1772,7 +1819,7 @@ function statusTabs(onChange) {
   tabBar(container, onChange);
   return value;
 }
-function initMyOrders() {
+async function initMyOrders() {
   const list = byId('my-orders');
   let request = 0;
   async function load(status) {
@@ -1797,7 +1844,7 @@ function initMyOrders() {
         $('.order-cover', row).innerHTML = photo(o.items[0]?.imagePath, o.items[0]?.productName);
         $('.order-labels', row).innerHTML =
           `<strong>${esc(o.orderNumber)}</strong>${statusBadge(o.status)}${paymentBadge(o)}`;
-        $('.order-description', row).textContent = o.items.map((it) => `${it.quantity} × ${it.productName}`).join(', ');
+        $('.order-description', row).textContent = o.items.map((it) => `${it.quantity} × ${it.productName}${it.variantName ? ` (${it.variantName})` : ''}`).join(', ');
         $('.order-date', row).textContent = `${dateText(o.createdAt, false)} · ${o.zoneName}`;
         $('.order-cost', row).innerHTML =
           `<b>${kes(o.total)}</b>${o.status !== 'cancelled' && due(o).balance ? `<small>${kes(due(o).balance)} left</small>` : ''}`;
@@ -1807,7 +1854,15 @@ function initMyOrders() {
       if (id === request) report(error, list);
     }
   }
-  return load(statusTabs(load));
+  const selected = statusTabs(load);
+  await load(selected);
+  pollOrders(() => load(selected), 12000);
+}
+function pollOrders(load, interval = 12000) {
+  const timer = setInterval(() => {
+    if (!document.hidden) load();
+  }, interval);
+  window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
 }
 async function initCustomerOrder() {
   const id = itemId();
@@ -1846,6 +1901,12 @@ async function initCustomerOrder() {
     }
   }
   render(order);
+  pollOrders(async () => {
+    try {
+      const fresh = (await api(`orders/${id}`)).order;
+      if (fresh.updatedAt !== order.updatedAt) render(fresh);
+    } catch { /* keep the current order visible while the connection recovers */ }
+  }, 8000);
 }
 
 // -------- Store: inventory, Quick Add and categories ----------------------------
@@ -1989,6 +2050,8 @@ async function initProductEditor() {
     const product = data.product;
     byId('editor-title').textContent = 'Edit ' + product.code;
     setFields(form, product);
+    byId('pe-specifications').value = JSON.stringify(product.specifications || {}, null, 2);
+    byId('pe-variants').value = JSON.stringify(product.variants || [], null, 2);
     images = product.images.slice();
   }
   function renderPhotos() {
@@ -2038,6 +2101,16 @@ async function initProductEditor() {
     }
   };
   bindForm(form, async (body) => {
+    let specifications;
+    let variants;
+    try {
+      specifications = JSON.parse(byId('pe-specifications').value || '{}');
+      variants = JSON.parse(byId('pe-variants').value || '[]');
+    } catch {
+      throw new Error('Specifications and variants must be valid JSON.');
+    }
+    if (!Array.isArray(variants) || (specifications && (typeof specifications !== 'object' || Array.isArray(specifications))))
+      throw new Error('Specifications must be a JSON object and variants must be a JSON array.');
     const payload = {
       ...body,
       price: Number(body.price),
@@ -2047,6 +2120,8 @@ async function initProductEditor() {
       visible: field(form, 'visible').checked,
       featured: field(form, 'featured').checked,
       images,
+      specifications,
+      variants,
     };
     const result = id ? await patch(`products/${id}`, payload) : await post('products', payload);
     if (!result.product) throw new Error('The server did not return a saved product.');
@@ -2149,7 +2224,7 @@ async function initCategories() {
   async function load() {
     const categories = await getCategories(true);
     box.replaceChildren();
-    if (!categories.length) list.innerHTML = empty('No categories yet', 'Create a category above to start adding products.');
+    if (!categories.length) box.innerHTML = empty('No categories yet', 'Create a category above to start adding products.');
     for (const c of categories) {
       const form = clone('category-editor');
       setFields(form, c);
@@ -2167,6 +2242,36 @@ async function initCategories() {
     await post('categories', { name });
     addForm.reset();
     toast('Category created.');
+    await load();
+  });
+  await load();
+}
+
+async function initPromotions() {
+  const list = byId('promotion-list');
+  const form = byId('promotion-form');
+  byId('promotion-admin').hidden = !isOwner();
+  async function load() {
+    const { promotions } = await api('promotions');
+    list.innerHTML = promotions.length ? promotions.map((promotion) => {
+      const bundle = promotion.kind === 'bundle';
+      const amount = promotion.kind === 'fixed' ? `${kes(promotion.amount)} off` : `${promotion.amount}% off`;
+      const productLine = bundle ? `<p class="muted">Bundle products: ${promotion.productIds.join(', ')}</p>` : '';
+      const status = promotion.active ? 'Active' : 'Paused';
+      return `<article class="sheet"><p class="eyebrow">${bundle ? 'Bundle offer' : 'Promotion'}</p><h2>${esc(promotion.name)}</h2><p>Use code <strong>${esc(promotion.code)}</strong> · ${amount}</p>${promotion.minimumSubtotal ? `<p class="muted">Minimum items subtotal ${kes(promotion.minimumSubtotal)}</p>` : ''}${productLine}<p class="muted">${status}</p>${isOwner() ? `<button class="btn btn-outline" type="button" data-promotion-toggle="${promotion.id}" data-active="${promotion.active}">${promotion.active ? 'Pause' : 'Activate'}</button>` : ''}</article>`;
+    }).join('') : empty('No active offers', 'Check back soon for discounts and bundles.');
+  }
+  if (form && isOwner()) bindForm(form, async (body) => {
+    const productIds = String(body.productIds || '').split(',').map((id) => Number(id.trim())).filter((id) => Number.isInteger(id) && id > 0);
+    await post('promotions', { ...body, amount: Number(body.amount), minimumSubtotal: Number(body.minimumSubtotal || 0), productIds });
+    form.reset();
+    toast('Promotion created.');
+    await load();
+  });
+  list.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-promotion-toggle]');
+    if (!button) return;
+    await patch(`promotions/${button.dataset.promotionToggle}`, { active: button.dataset.active !== 'true' });
     await load();
   });
   await load();
@@ -2428,6 +2533,7 @@ async function initStoreOrders() {
     }, 0);
   attachProgress(list, load);
   await load();
+  pollOrders(load, 12000);
 }
 function riderOptions(select, riders, current) {
   select.innerHTML =
@@ -2450,7 +2556,7 @@ function printNote(o) {
     ['Item', 'Code', 'Qty', ...(include ? ['Price', 'Total'] : [])],
     o.items.map(
       (item) =>
-        `<tr><td>${esc(item.productName)}</td><td>${esc(item.productCode)}</td><td>${item.quantity}</td>${include ? `<td>${kes(item.unitPrice)}</td><td>${kes(item.lineTotal)}</td>` : ''}</tr>`,
+        `<tr><td>${esc(item.productName)}${item.variantName ? `<small class="d-block">${esc(item.variantName)}</small>` : ''}</td><td>${esc(item.productCode)}</td><td>${item.quantity}</td>${include ? `<td>${kes(item.unitPrice)}</td><td>${kes(item.lineTotal)}</td>` : ''}</tr>`,
     ),
   );
   const collect =
@@ -2642,7 +2748,7 @@ async function initRider() {
       $('.open-map', card).href =
         `https://www.google.com/maps/search/?api=1&query=${url(`${o.deliveryAddress}, ${o.zoneName}, Kenya`)}`;
       $('.parcel', card).innerHTML = o.items
-        .map((item) => miniProduct(item.productName, item.imagePath, `Quantity: ${item.quantity}`))
+        .map((item) => miniProduct(item.productName, item.imagePath, `${item.variantName ? `${item.variantName} · ` : ''}Quantity: ${item.quantity}`))
         .join('');
       const leaving = o.status === 'packed';
       function update(next) {
@@ -2700,14 +2806,54 @@ if (PAGE === 'sign-in' || PAGE === 'register') {
 } else if (PAGE === 'index' || PAGE === 'product') {
   renderHeader();
   renderFooter();
-  Promise.all([api('categories'), api('settings/public')])
-    .then(async ([categoryResponse, settings]) => {
+  Promise.all([api('categories'), api('settings/public'), api('auth/me')])
+    .then(async ([categoryResponse, settings, auth]) => {
       state.categories = Array.isArray(categoryResponse) ? categoryResponse : categoryResponse.categories;
       state.settings = settings;
+      state.user = auth.user;
       renderHeader();
       renderFooter();
       if (PAGE === 'index') await initHome();
       else await initProduct();
     })
     .catch(report);
+} else {
+  async function bootPage() {
+    const [auth, settings, categoryResponse] = await Promise.all([api('auth/me'), api('settings/public'), api('categories')]);
+    state.user = auth.user;
+    state.settings = settings;
+    state.categories = Array.isArray(categoryResponse) ? categoryResponse : categoryResponse.categories;
+    renderHeader();
+    renderFooter();
+    updateUnread();
+    if (!routeAllowed()) return;
+    const handlers = {
+      shop: initShop,
+      cart: refreshCart,
+      checkout: initCheckout,
+      'order-success': initCustomerOrder,
+      'myorders': initMyOrders,
+      order: initCustomerOrder,
+      account: initAccount,
+      notifications: initNotifications,
+      'forgot-password': initRecovery,
+      'password-reset': initRecovery,
+      'change-password': initRecovery,
+      'my-deliveries': initRider,
+      'quick-add': initQuickAdd,
+      'product-edit': initProductEditor,
+      products: initInventory,
+      categories: initCategories,
+      promotions: initPromotions,
+      pricing: initPricing,
+      dashboard: initDashboard,
+      orders: initStoreOrders,
+      deliveries: initDispatch,
+      'order-detail': initStoreOrder,
+    };
+    const handler = handlers[PAGE];
+    if (handler) await handler();
+    else report(new Error(`This page is not connected yet: ${PAGE}`));
+  }
+  bootPage().catch(report);
 }

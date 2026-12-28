@@ -33,6 +33,7 @@ EYNK Store/
 │   ├── quick-add.html
 │   ├── categories.html
 │   ├── pricing.html
+│   ├── promotions.html      # Owner-managed promotion and bundle codes
 │   ├── orders.html
 │   ├── order-detail.html     # Store controls and printable delivery note
 │   ├── deliveries.html
@@ -58,6 +59,15 @@ EYNK Store/
 ├── .env.example
 └── EYNK.code-workspace
 ```
+
+## Reviews, product options, and promotions
+
+- Product editors can add JSON specifications and purchasable options with separate SKUs, prices, and stock. Option stock is reserved during checkout, deducted when staff confirms an order, and restored if an order is cancelled.
+- Customers can review a product after a delivered order that contains it. Product pages show the rating summary and reviews; each customer can submit one review per product.
+- Owners can create percentage, fixed-KES, and multi-product bundle codes from `promotions.html`. Customers apply a code at checkout. The API validates the code, dates, minimum subtotal, and bundle contents, then records the discount on the order.
+- Customer order tracking and owner order lists refresh automatically while open.
+
+These additions change the Drizzle schema. Review and apply the schema migration to the intended database before using the new features. No database migration was run as part of this code change.
 
 ## Windows and VS Code
 

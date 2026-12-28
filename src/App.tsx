@@ -201,4 +201,3 @@ export default function App({ initialPage }: { initialPage?: Page } = {}) {
     {toast && <div className="toast"><Icon name="check" size={18}/>{toast}</div>}
   </div>
 }
-,

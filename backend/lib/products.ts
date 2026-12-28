@@ -9,6 +9,7 @@ import {
   orderItems,
   orders,
   productImages,
+  productVariants,
   products,
   priceHistory,
   type Category,
@@ -53,6 +54,7 @@ export interface SerializedProduct {
   categoryName: string;
   categorySlug: string;
   description: string;
+  specifications: Record<string, string>;
   price: number;
   salePrice: number | null;
   unitPrice: number;
@@ -67,6 +69,7 @@ export interface SerializedProduct {
   images: string[];
   image: string;
   createdAt: string;
+  variants?: { id: number; name: string; sku: string; price: number | null; stock: number; availableStock: number; active?: boolean }[];
 }
 
 export function mapProductRow(
@@ -89,6 +92,7 @@ export function mapProductRow(
     categoryName: row.categoryName,
     categorySlug: row.categorySlug,
     description: row.description,
+    specifications: (() => { try { return JSON.parse(row.specifications || "{}"); } catch { return {}; } })(),
     price: row.price,
     salePrice: row.salePrice,
     unitPrice,
@@ -122,7 +126,19 @@ export async function serializeProducts(rows: (Product & { categoryName: string;
     imgMap.set(im.productId, arr);
   }
   const reservedMap = await getReservedMap(ids);
-  return rows.map((r) => mapProductRow(r, imgMap.get(r.id) || [], reservedMap.get(r.id) || 0, stockThreshold));
+  const variantRows = await db.select().from(productVariants).where(and(inArray(productVariants.productId, ids), eq(productVariants.active, true))).orderBy(asc(productVariants.sortOrder), asc(productVariants.id));
+  const variantIds = variantRows.map((variant) => variant.id);
+  const reservedVariants = variantIds.length ? await db.select({ variantId: orderItems.variantId, qty: sql<number>`coalesce(sum(${orderItems.quantity}), 0)` }).from(orderItems).innerJoin(orders, eq(orders.id, orderItems.orderId)).where(and(inArray(orderItems.variantId, variantIds), eq(orders.status, "received"))).groupBy(orderItems.variantId) : [];
+  const reservedVariantMap = new Map(reservedVariants.filter((item) => item.variantId !== null).map((item) => [item.variantId as number, Number(item.qty) || 0]));
+  const variantsByProduct = new Map<number, typeof variantRows>();
+  for (const variant of variantRows) variantsByProduct.set(variant.productId, [...(variantsByProduct.get(variant.productId) || []), variant]);
+  return rows.map((r) => {
+    const mapped = mapProductRow(r, imgMap.get(r.id) || [], reservedMap.get(r.id) || 0, stockThreshold);
+    const variants = variantsByProduct.get(r.id) || [];
+    if (!variants.length) return mapped;
+    const availableStock = variants.reduce((sum, variant) => sum + Math.max(0, variant.stock - (reservedVariantMap.get(variant.id) || 0)), 0);
+    return { ...mapped, variants: variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: variant.price, stock: variant.stock, availableStock: Math.max(0, variant.stock - (reservedVariantMap.get(variant.id) || 0)), active: variant.active })), stock: variants.reduce((sum, variant) => sum + variant.stock, 0), availableStock, reserved: variants.reduce((sum, variant) => sum + (reservedVariantMap.get(variant.id) || 0), 0), inStock: availableStock > 0, lowStock: availableStock > 0 && availableStock <= stockThreshold };
+  });
 }
 
 export async function listProducts(params: {
@@ -214,7 +230,12 @@ export async function getProductDetail(id: number, includeHidden = false) {
   const list = await serializeProducts([
     { ...rows[0].product, categoryName: rows[0].categoryName, categorySlug: rows[0].categorySlug },
   ]);
-  return list[0] || null;
+  if (!list[0]) return null;
+  if (includeHidden) {
+    const allVariants = await db.select().from(productVariants).where(eq(productVariants.productId, id)).orderBy(asc(productVariants.sortOrder), asc(productVariants.id));
+    return { ...list[0], variants: allVariants };
+  }
+  return list[0];
 }
 
 export async function nextProductCode() {

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-KE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Promotions &amp; bundles · EYNK Store</title>
+    <link rel="icon" href="images/eynk.svg" />
+    <link rel="stylesheet" href="assets/bootstrap.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="promotions">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header id="site-header"></header>
+    <noscript>Enable JavaScript to view current promotions.</noscript>
+    <div id="page-status" class="wrap" role="status" hidden></div>
+    <main id="main" class="wrap page">
+      <div class="page-head"><div><p class="eyebrow rule">Save on kitchen essentials</p><h1>Promotions &amp; bundles</h1></div></div>
+      <section id="promotion-admin" class="sheet mb-4" hidden>
+        <h2>Create a promotion</h2>
+        <form id="promotion-form" class="form-grid">
+          <label>Name<input class="form-control" name="name" required minlength="2" /></label>
+          <label>Code<input class="form-control" name="code" required minlength="3" maxlength="64" /></label>
+          <label>Type<select class="form-select" name="kind"><option value="percent">Percentage off</option><option value="fixed">KES off</option><option value="bundle">Bundle percentage</option></select></label>
+          <label>Amount<input class="form-control" name="amount" type="number" min="1" required /></label>
+          <label>Minimum items subtotal (KES)<input class="form-control" name="minimumSubtotal" type="number" min="0" value="0" /></label>
+          <label>Bundle product IDs (comma separated)<input class="form-control" name="productIds" placeholder="Required for bundles" /></label>
+          <div class="form-feedback full" role="alert"></div><button class="btn btn-primary">Create promotion</button>
+        </form>
+      </section>
+      <div id="promotion-list" class="product-grid"></div>
+    </main>
+    <footer id="site-footer"></footer>
+  </body>
+</html>

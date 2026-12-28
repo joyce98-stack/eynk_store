@@ -9,7 +9,9 @@ import {
   orders,
   payments,
   productImages,
+  productVariants,
   products,
+  promotions,
   users,
   type Order,
   type DeliveryZone,
@@ -29,6 +31,8 @@ type AnyDb = DbOrTx & {
 
 export interface CartLine {
   productId: number;
+  variantId: number | null;
+  variantName: string;
   code: string;
   name: string;
   image: string;
@@ -62,17 +66,26 @@ export async function buildCartSnapshot(
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
     throw new ApiError(400, "Your cart is empty. Add at least one item before checking out.");
   }
-  const quantities = new Map<number, number>();
+  const quantities = new Map<string, { productId: number; variantId: number | null; quantity: number }>();
   for (const raw of rawItems as Record<string, unknown>[]) {
     const pid = toInt(raw?.productId ?? raw?.id);
+    const rawVariant = raw?.variantId === undefined || raw?.variantId === null || raw?.variantId === "" ? null : toInt(raw.variantId);
     const qty = toInt(raw?.quantity ?? raw?.qty);
     if (!Number.isFinite(pid) || pid < 1 || !Number.isFinite(qty) || qty < 1 || qty > 999) {
       if (options.strict) throw new ApiError(400, "Each cart line needs a valid product and a quantity of at least 1.");
       continue;
     }
-    quantities.set(pid, (quantities.get(pid) || 0) + qty);
+    if (rawVariant !== null && (!Number.isFinite(rawVariant) || rawVariant < 1)) {
+      if (options.strict) throw new ApiError(400, "Choose a valid product option.");
+      continue;
+    }
+    const key = `${pid}:${rawVariant ?? "base"}`;
+    const entry = quantities.get(key) || { productId: pid, variantId: rawVariant, quantity: 0 };
+    entry.quantity += qty;
+    quantities.set(key, entry);
   }
-  const ids = Array.from(quantities.keys()).sort((a, b) => a - b);
+  const ids = Array.from(new Set(Array.from(quantities.values(), (line) => line.productId))).sort((a, b) => a - b);
+  const variantIds = Array.from(new Set(Array.from(quantities.values()).map((line) => line.variantId).filter((id): id is number => id !== null)));
   if (!ids.length) {
     if (options.strict) throw new ApiError(400, "Your cart has no valid items.");
     return { lines: [], itemsSubtotal: 0, warnings: ["Your cart is empty."], minimumOrder: 0, minimumOrderMet: true };
@@ -121,17 +134,25 @@ export async function buildCartSnapshot(
   for (const r of reservedRows) {
     if (r.productId !== null) reservedMap.set(r.productId, Number(r.qty) || 0);
   }
+  const variantRows = ids.length ? await db.select().from(productVariants).where(inArray(productVariants.productId, ids)) : [];
+  const variantMap = new Map(variantRows.map((variant) => [variant.id, variant]));
+  const variantReservedRows = variantIds.length ? await db.select({ variantId: orderItems.variantId, qty: sql<number>`coalesce(sum(${orderItems.quantity}), 0)` }).from(orderItems).innerJoin(orders, eq(orders.id, orderItems.orderId)).where(and(inArray(orderItems.variantId, variantIds), eq(orders.status, "received"), ...(options.excludeOrderId ? [sql`${orders.id} <> ${options.excludeOrderId}`] : []))).groupBy(orderItems.variantId) : [];
+  const variantReserved = new Map(variantReservedRows.filter((row) => row.variantId !== null).map((row) => [row.variantId as number, Number(row.qty) || 0]));
   void getReservedMap; // shared helper also available for catalogue pages
 
   const prodMap = new Map(prodRows.map((p) => [p.id, p]));
   const lines: CartLine[] = [];
   const warnings: string[] = [];
 
-  for (const pid of ids) {
-    const requested = quantities.get(pid)!;
+  const variantsByProduct = new Map<number, number>();
+  for (const variant of variantRows) if (variant.active) variantsByProduct.set(variant.productId, (variantsByProduct.get(variant.productId) || 0) + 1);
+  for (const request of quantities.values()) {
+    const { productId: pid, variantId } = request;
+    const requested = request.quantity;
     const p = prodMap.get(pid);
+    const variant = variantId === null ? undefined : variantMap.get(variantId);
     const cat = p ? catMap.get(p.categoryId) : undefined;
-    if (!p || !p.visible || (cat && !cat.active)) {
+    if (!p || !p.visible || (cat && !cat.active) || (variantId !== null && (!variant || !variant.active || variant.productId !== pid)) || (variantId === null && variantsByProduct.has(pid))) {
       const label = p ? p.name : `Item #${pid}`;
       if (options.strict) {
         throw new ApiError(400, `"${label}" is no longer available on the shelf. Please remove it from your cart.`);
@@ -139,7 +160,8 @@ export async function buildCartSnapshot(
       warnings.push(`"${label}" is no longer on sale and was excluded from this total.`);
       continue;
     }
-    const available = Math.max(0, p.stock - (reservedMap.get(pid) || 0));
+    const stock = variant ? variant.stock : p.stock;
+    const available = Math.max(0, stock - (variant ? (variantReserved.get(variant.id) || 0) : (reservedMap.get(pid) || 0)));
     if (available <= 0) {
       if (options.strict) {
         throw new ApiError(400, `"${p.name}" is currently out of stock. Please adjust your cart.`);
@@ -157,20 +179,23 @@ export async function buildCartSnapshot(
     if (!options.strict && requested > available) {
       warnings.push(`"${p.name}" reduced from ${requested} to ${available} (only ${available} in stock).`);
     }
-    const unitPrice = effectiveUnitPrice(p.price, p.salePrice);
+    const regularPrice = variant?.price ?? p.price;
+    const unitPrice = variant?.price ?? effectiveUnitPrice(p.price, p.salePrice);
     lines.push({
       productId: p.id,
+      variantId: variant?.id ?? null,
+      variantName: variant?.name || "",
       code: p.code,
       name: p.name,
       image: imgMap.get(p.id) || "",
       categoryName: cat?.name || "",
-      regularPrice: p.price,
+      regularPrice,
       unitPrice,
-      salePrice: p.salePrice,
+      salePrice: variant?.price ? null : p.salePrice,
       requestedQuantity: requested,
       quantity: qty,
       lineTotal: unitPrice * qty,
-      stock: p.stock,
+      stock,
       availableStock: available,
     });
   }
@@ -191,7 +216,7 @@ export async function buildCartSnapshot(
   return { lines, itemsSubtotal, warnings, minimumOrder, minimumOrderMet };
 }
 
-export async function quoteCheckout(params: { items: unknown; zoneId?: number | string | null; strict?: boolean }) {
+export async function quoteCheckout(params: { items: unknown; zoneId?: number | string | null; strict?: boolean; promotionCode?: unknown }) {
   const snap = await buildCartSnapshot(params.items, { strict: Boolean(params.strict) });
   const settings = await getSettings();
   let zone: DeliveryZone | null = null;
@@ -215,11 +240,16 @@ export async function quoteCheckout(params: { items: unknown; zoneId?: number | 
         storeFreeAbove: settings.freeDeliveryAbove,
       })
     : 0;
+  const promotion = await quotePromotion(params.promotionCode, snap.lines);
   const totals = calculateTotals(snap.lines, deliveryFee);
+  totals.total -= promotion.discountAmount;
   return {
     lines: snap.lines,
     warnings: snap.warnings,
     itemsSubtotal: snap.itemsSubtotal,
+    promotionCode: promotion.code,
+    promotionName: promotion.name,
+    discountAmount: promotion.discountAmount,
     deliveryFee,
     total: totals.total,
     depositPercent: settings.depositPercent,
@@ -231,6 +261,24 @@ export async function quoteCheckout(params: { items: unknown; zoneId?: number | 
     minimumOrder: snap.minimumOrder,
     minimumOrderMet: snap.minimumOrderMet,
   };
+}
+
+async function quotePromotion(codeInput: unknown, lines: CartLine[]) {
+  const code = String(codeInput || "").trim().toUpperCase();
+  if (!code) return { code: "", name: "", discountAmount: 0 };
+  const now = new Date();
+  const row = (await db.select().from(promotions).where(eq(promotions.code, code)).limit(1))[0];
+  if (!row || !row.active || (row.startsAt && row.startsAt > now) || (row.endsAt && row.endsAt < now)) throw new ApiError(400, "That promotion code is not active.");
+  const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+  if (subtotal < row.minimumSubtotal) throw new ApiError(400, `This code needs an item subtotal of at least KES ${row.minimumSubtotal.toLocaleString()}.`);
+  const productIds: number[] = JSON.parse(row.productIds || "[]");
+  let eligible = subtotal;
+  if (row.kind === "bundle") {
+    if (!productIds.length || !productIds.every((id) => lines.some((line) => line.productId === id))) throw new ApiError(400, "Add every bundle item to your cart to use this code.");
+    eligible = lines.filter((line) => productIds.includes(line.productId)).reduce((sum, line) => sum + line.lineTotal, 0);
+  }
+  const discountAmount = Math.min(subtotal, row.kind === "fixed" ? row.amount : Math.floor(eligible * row.amount / 100));
+  return { code: row.code, name: row.name, discountAmount };
 }
 
 export async function placeOrder(params: {
@@ -275,6 +323,7 @@ export async function placeOrder(params: {
       throw new ApiError(400, "The selected delivery area is not available right now.");
     }
     const snap = await buildCartSnapshot(body.items, { strict: true, tx, lockProducts: true });
+    const promotion = await quotePromotion(body.promotionCode, snap.lines);
     const deliveryFee = computeDeliveryFee({
       itemsSubtotal: snap.itemsSubtotal,
       zoneFee: zone.fee,
@@ -284,7 +333,7 @@ export async function placeOrder(params: {
 
     // Generate unique human-friendly order number, one order at a time.
     // MySQL's transaction and unique constraints protect the sequence when concurrent orders are submitted.
-    const total = snap.itemsSubtotal + deliveryFee;
+    const total = snap.itemsSubtotal + deliveryFee - promotion.discountAmount;
     const depositAmount = computeDeposit(total, settings.depositPercent);
     const cntRows = await tx.select({ c: sql<number>`count(*)` }).from(orders);
     let seq = (cntRows[0]?.c || 0) + 1001;
@@ -315,6 +364,8 @@ export async function placeOrder(params: {
         paymentMethod,
         paymentStatus: "unpaid",
         itemsSubtotal: snap.itemsSubtotal,
+        promotionCode: promotion.code,
+        discountAmount: promotion.discountAmount,
         deliveryFee,
         total,
         depositAmount,
@@ -328,6 +379,8 @@ export async function placeOrder(params: {
       await tx.insert(orderItems).values({
         orderId: order.id,
         productId: l.productId,
+        variantId: l.variantId,
+        variantName: l.variantName,
         productCode: l.code,
         productName: l.name,
         imagePath: l.image,
@@ -468,28 +521,30 @@ export async function changeOrderStatus(params: {
 
     // Stock reduces on confirmation; returns if cancelled after deduction. Row locks prevent oversell.
     if (nextStatus === "confirmed" && !order.stockDeducted) {
-      const pids = items.map((i) => i.productId).filter((x): x is number => x !== null).sort((a, b) => a - b);
-      if (pids.length) {
-        const pRows = await tx.select().from(products).where(inArray(products.id, pids)).orderBy(asc(products.id)).for("update");
-        const pMap = new Map(pRows.map((p) => [p.id, p]));
-        for (const item of items) {
-          if (!item.productId) continue;
+      const pids = items.filter((i) => !i.variantId).map((i) => i.productId).filter((x): x is number => x !== null).sort((a, b) => a - b);
+      const pRows = pids.length ? await tx.select().from(products).where(inArray(products.id, pids)).orderBy(asc(products.id)).for("update") : [];
+      const pMap = new Map(pRows.map((p) => [p.id, p]));
+      const vMap = new Map<number, (typeof productVariants.$inferSelect)>();
+      for (const variantId of new Set(items.map((item) => item.variantId).filter((value): value is number => value !== null))) {
+        const variant = (await tx.select().from(productVariants).where(eq(productVariants.id, variantId)).for("update").limit(1))[0];
+        if (variant) vMap.set(variantId, variant);
+      }
+      for (const item of items) {
+        if (item.variantId) {
+          const variant = vMap.get(item.variantId);
+          if (!variant || variant.stock < item.quantity) throw new ApiError(400, `Not enough stock to confirm "${item.productName}"${item.variantName ? ` (${item.variantName})` : ""}.`);
+        } else if (item.productId) {
           const prod = pMap.get(item.productId);
           if (!prod) throw new ApiError(400, `"${item.productName}" no longer exists.`);
-          if (prod.stock < item.quantity) {
-            throw new ApiError(
-              400,
-              `Not enough stock to confirm "${item.productName}" — ${prod.stock} on the shelf, ${item.quantity} ordered. Adjust stock or cancel first.`
-            );
-          }
+          if (prod.stock < item.quantity) throw new ApiError(400, `Not enough stock to confirm "${item.productName}" — ${prod.stock} on the shelf, ${item.quantity} ordered. Adjust stock or cancel first.`);
         }
-        for (const item of items) {
-          if (!item.productId) continue;
-          await tx
-            .update(products)
-            .set({ stock: sql`${products.stock} - ${item.quantity}`, updatedAt: new Date() })
-            .where(eq(products.id, item.productId));
+      }
+      for (const item of items) {
+        if (item.variantId) {
+          await tx.update(productVariants).set({ stock: sql`${productVariants.stock} - ${item.quantity}` }).where(eq(productVariants.id, item.variantId));
+          if (item.productId) await tx.update(products).set({ stock: sql`${products.stock} - ${item.quantity}`, updatedAt: new Date() }).where(eq(products.id, item.productId));
         }
+        else if (item.productId) await tx.update(products).set({ stock: sql`${products.stock} - ${item.quantity}`, updatedAt: new Date() }).where(eq(products.id, item.productId));
       }
     }
 
@@ -503,6 +558,11 @@ export async function changeOrderStatus(params: {
     if (nextStatus === "cancelled" && order.stockDeducted) {
       for (const item of items) {
         if (!item.productId) continue;
+        if (item.variantId) {
+          await tx.update(productVariants).set({ stock: sql`${productVariants.stock} + ${item.quantity}` }).where(eq(productVariants.id, item.variantId));
+          if (item.productId) await tx.update(products).set({ stock: sql`${products.stock} + ${item.quantity}`, updatedAt: new Date() }).where(eq(products.id, item.productId));
+          continue;
+        }
         await tx
           .update(products)
           .set({ stock: sql`${products.stock} + ${item.quantity}`, updatedAt: new Date() })

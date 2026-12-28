@@ -63,6 +63,7 @@ export const products = mysqlTable(
       .notNull()
       .references(() => categories.id),
     description: text("description").notNull().default(""),
+    specifications: text("specifications").notNull().default("{}"),
     price: integer("price").notNull(), // integer KES
     salePrice: integer("sale_price"), // nullable integer KES
     stock: integer("stock").notNull().default(0),
@@ -90,6 +91,40 @@ export const productImages = mysqlTable(
     alt: text("alt").notNull().default(""),
   },
   (t) => [index("product_images_product_idx").on(t.productId)]
+);
+
+export const productVariants = mysqlTable(
+  "product_variants",
+  {
+    id: serial("id").primaryKey(),
+    productId: bigint("product_id", { mode: "number", unsigned: true }).notNull().references(() => products.id, { onDelete: "cascade" }),
+    sku: varchar("sku", { length: 64 }).notNull().default(""),
+    name: text("name").notNull(),
+    price: integer("price"),
+    stock: integer("stock").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("product_variants_product_idx").on(t.productId)]
+);
+
+export const promotions = mysqlTable(
+  "promotions",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    code: varchar("code", { length: 64 }).notNull().unique(),
+    kind: varchar("kind", { length: 24 }).notNull().default("percent"), // percent | fixed | bundle
+    amount: integer("amount").notNull().default(0),
+    productIds: text("product_ids").notNull().default("[]"),
+    minimumSubtotal: integer("minimum_subtotal").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    startsAt: timestamp("starts_at", { mode: "date" }),
+    endsAt: timestamp("ends_at", { mode: "date" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [index("promotions_active_idx").on(t.active)]
 );
 
 export const priceHistory = mysqlTable(
@@ -167,6 +202,8 @@ export const orders = mysqlTable(
     paymentMethod: text("payment_method").notNull().default("cod"), // cod | till | mpesa
     paymentStatus: text("payment_status").notNull().default("unpaid"), // unpaid | pending | part_paid | deposit_paid | paid
     itemsSubtotal: integer("items_subtotal").notNull(),
+    promotionCode: varchar("promotion_code", { length: 64 }).notNull().default(""),
+    discountAmount: integer("discount_amount").notNull().default(0),
     deliveryFee: integer("delivery_fee").notNull(),
     total: integer("total").notNull(),
     depositAmount: integer("deposit_amount").notNull().default(0), // fixed when the order is placed
@@ -193,6 +230,8 @@ export const orderItems = mysqlTable(
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
     productId: bigint("product_id", { mode: "number", unsigned: true }).references(() => products.id),
+    variantId: bigint("variant_id", { mode: "number", unsigned: true }).references(() => productVariants.id, { onDelete: "set null" }),
+    variantName: text("variant_name").notNull().default(""),
     productCode: text("product_code").notNull().default(""),
     productName: text("product_name").notNull(),
     imagePath: text("image_path").notNull().default(""),
@@ -202,6 +241,22 @@ export const orderItems = mysqlTable(
     lineTotal: integer("line_total").notNull(),
   },
   (t) => [index("order_items_order_idx").on(t.orderId)]
+);
+
+export const productReviews = mysqlTable(
+  "product_reviews",
+  {
+    id: serial("id").primaryKey(),
+    productId: bigint("product_id", { mode: "number", unsigned: true }).notNull().references(() => products.id, { onDelete: "cascade" }),
+    userId: bigint("user_id", { mode: "number", unsigned: true }).notNull().references(() => users.id, { onDelete: "cascade" }),
+    orderId: bigint("order_id", { mode: "number", unsigned: true }).notNull().references(() => orders.id, { onDelete: "cascade" }),
+    rating: integer("rating").notNull(),
+    title: text("title").notNull().default(""),
+    body: text("body").notNull().default(""),
+    visible: boolean("visible").notNull().default(true),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("product_reviews_order_product_idx").on(t.orderId, t.productId), index("product_reviews_product_idx").on(t.productId)]
 );
 
 export const orderEvents = mysqlTable(
