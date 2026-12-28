@@ -191,8 +191,13 @@ def login(request):
 
 
 @api_view(['GET', 'PATCH'])
-@permission_classes([IsAuthenticated])
+@authentication_classes([TokenAuthentication])
+@permission_classes([AllowAny])
 def account_me(request):
+    if not request.user.is_authenticated:
+        if request.method == 'PATCH':
+            return fail('Sign in to update your account.', 401)
+        return Response({'user': None})
     customer = getattr(request.user, 'customer_profile', None)
     profile = getattr(request.user, 'store_profile', None)
     if request.method == 'PATCH':
@@ -215,9 +220,10 @@ def account_me(request):
             customer.phone = str(request.data.get('phone', customer.phone)).strip()
             customer.save(update_fields=['name', 'phone', 'updated_at'])
         return Response({'message': 'Account updated.'})
-    return Response({'id': request.user.id, 'name': customer.name if customer else request.user.first_name,
-                     'email': request.user.email, 'phone': customer.phone if customer else (profile.phone if profile else ''),
-                     'role': role(request.user), 'mustChangePassword': bool(profile and profile.must_change_password)})
+    user_data = {'id': request.user.id, 'name': customer.name if customer else request.user.first_name,
+                 'email': request.user.email, 'phone': customer.phone if customer else (profile.phone if profile else ''),
+                 'role': role(request.user), 'mustChangePassword': bool(profile and profile.must_change_password)}
+    return Response({'user': user_data})
 
 
 @api_view(['POST'])
