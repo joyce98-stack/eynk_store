@@ -45,7 +45,7 @@
       {
         "label": "EYNK: Start both servers",
         "dependsOrder": "parallel",
-        "dependsOn": ["EYNK: API (8000)", "EYNK: Frontend (5500)"],
+        "dependsOn": ["EYNK: API (8000)", "EYNK: Frontend (5501)"],
         "problemMatcher": []
       }
     ]

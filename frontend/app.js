@@ -5,7 +5,7 @@
 'use strict';
 
 // Local static pages use Django on port 4000; hosted pages use their own API.
-const splitServer = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '5501';
+const splitServer = ['127.0.0.1', 'localhost'].includes(location.hostname) && ['5500', '5501'].includes(location.port);
 const SERVER = splitServer ? `${location.protocol}//${location.hostname}:4000` : '';
 const PAGE = document.body.dataset.page;
 const params = new URLSearchParams(location.search);
@@ -1847,7 +1847,7 @@ async function initMyOrders() {
         $('.order-description', row).textContent = o.items.map((it) => `${it.quantity} × ${it.productName}${it.variantName ? ` (${it.variantName})` : ''}`).join(', ');
         $('.order-date', row).textContent = `${dateText(o.createdAt, false)} · ${o.zoneName}`;
         $('.order-cost', row).innerHTML =
-          `<b>${kes(o.total)}</b>${o.status !== 'cancelled' && due(o).balance ? `<small>${kes(due(o).balance)} left</small>` : ''}`;
+          `<b>${kes(o.total)}</b>${o.status !== 'cancelled' && due(o).balance ? `<small class="muted d-block">${kes(due(o).balance)} left</small>` : ''}</td>`;
         list.append(row);
       }
     } catch (error) {
@@ -2171,7 +2171,7 @@ async function initInventory() {
           </div><button class="text-link" data-save-stock type="button" hidden>Save</button>
         </div>${p.reserved ? `<small class="muted">${p.reserved} reserved</small>` : ''}</td>
         <td><span class="pill ${!p.inStock ? 'danger' : p.lowStock ? 'warning' : 'success'}">${p.availableStock} available</span></td>
-        <td><button type="button" data-visibility class="btn btn-outline btn-sm" title="${p.visible ? 'Hide product' : 'Show product'}">${icon(p.visible ? 'eye' : 'eye-off')} ${p.visible ? 'Live' : 'Hidden'}</button></td>
+        <td><button type="button" class="btn btn-outline btn-sm" title="${p.visible ? 'Hide product' : 'Show product'}">${icon(p.visible ? 'eye' : 'eye-off')} ${p.visible ? 'Live' : 'Hidden'}</button></td>
         <td><a class="text-link" href="product-edit.html?id=${p.id}">Edit</a></td></tr>`;
       })
       .join('');
@@ -2796,64 +2796,4 @@ async function initRider() {
   });
   render();
   if (focus) byId(`parcel-${focus}`)?.scrollIntoView({ block: 'center' });
-}
-
-if (PAGE === 'sign-in' || PAGE === 'register') {
-  renderHeader();
-  renderFooter();
-  const initialize = PAGE === 'sign-in' ? initSignIn : initRegister;
-  Promise.resolve(initialize()).catch(report);
-} else if (PAGE === 'index' || PAGE === 'product') {
-  renderHeader();
-  renderFooter();
-  Promise.all([api('categories'), api('settings/public'), api('auth/me')])
-    .then(async ([categoryResponse, settings, auth]) => {
-      state.categories = Array.isArray(categoryResponse) ? categoryResponse : categoryResponse.categories;
-      state.settings = settings;
-      state.user = auth.user;
-      renderHeader();
-      renderFooter();
-      if (PAGE === 'index') await initHome();
-      else await initProduct();
-    })
-    .catch(report);
-} else {
-  async function bootPage() {
-    const [auth, settings, categoryResponse] = await Promise.all([api('auth/me'), api('settings/public'), api('categories')]);
-    state.user = auth.user;
-    state.settings = settings;
-    state.categories = Array.isArray(categoryResponse) ? categoryResponse : categoryResponse.categories;
-    renderHeader();
-    renderFooter();
-    updateUnread();
-    if (!routeAllowed()) return;
-    const handlers = {
-      shop: initShop,
-      cart: refreshCart,
-      checkout: initCheckout,
-      'order-success': initCustomerOrder,
-      'myorders': initMyOrders,
-      order: initCustomerOrder,
-      account: initAccount,
-      notifications: initNotifications,
-      'forgot-password': initRecovery,
-      'password-reset': initRecovery,
-      'change-password': initRecovery,
-      'my-deliveries': initRider,
-      'quick-add': initQuickAdd,
-      'product-edit': initProductEditor,
-      products: initInventory,
-      categories: initCategories,
-      promotions: initPromotions,
-      pricing: initPricing,
-      dashboard: initDashboard,
-      orders: initStoreOrders,
-      deliveries: initDispatch,
-      'order-detail': initStoreOrder,
-    };
-    const handler = handlers[PAGE];
-    if (handler) await handler();
-    else report(new Error(`This page is not connected yet: ${PAGE}`));
-  }
-  bootPage().catch(report);
 }
